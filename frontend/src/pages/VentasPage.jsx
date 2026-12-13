@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import Modal from '../components/Modal'
+import { cajaService } from '../services/cajaService'
 import { clientesService } from '../services/clientesService'
 import { productosService } from '../services/catalogoService'
 import { ventasService } from '../services/ventasService'
+import { MEDIOS_PAGO, etiquetaMedio } from '../utils/caja'
 import { formatoNumero } from '../utils/format'
 
 const TAMANIO_PAGINA = 10
@@ -12,10 +14,13 @@ const ESTADOS = [
   { value: 'ANULADA', label: 'Anulada' },
 ]
 
+const pagoVacio = () => ({ medioPago: 'EFECTIVO', monto: '' })
+
 const formVacio = () => ({
   id_cliente: '',
   fechaVencimiento: '',
   detalles: [{ id_producto_fk: '', cantidad: '' }],
+  pagos: [pagoVacio()],
 })
 
 const etiquetaEstado = (estado) =>
@@ -52,6 +57,10 @@ function VentasPage() {
   const [productos, setProductos] = useState([])
   const [errorCatalogos, setErrorCatalogos] = useState(null)
 
+  // Caja: undefined mientras carga, null si no hay sesión abierta.
+  const [caja, setCaja] = useState(undefined)
+  const [errorCaja, setErrorCaja] = useState(null)
+
   // Modales
   const [modal, setModal] = useState(null)
   const [seleccionada, setSeleccionada] = useState(null)
@@ -59,6 +68,8 @@ function VentasPage() {
   const [form, setForm] = useState(formVacio)
   const [guardando, setGuardando] = useState(false)
   const [errorForm, setErrorForm] = useState(null)
+  const [motivoAnulacion, setMotivoAnulacion] = useState('')
+  const [errorMotivo, setErrorMotivo] = useState(null)
 
   useEffect(() => {
     let cancelado = false
@@ -98,9 +109,10 @@ function VentasPage() {
     let cancelado = false
 
     const cargarCatalogos = async () => {
-      const [clientesRes, productosRes] = await Promise.allSettled([
+      const [clientesRes, productosRes, cajaRes] = await Promise.allSettled([
         clientesService.listar({ size: 100 }),
         productosService.listar(),
+        cajaService.actual(),
       ])
 
       if (cancelado) return
@@ -116,6 +128,13 @@ function VentasPage() {
       } else {
         setErrorCatalogos(`No se pudieron cargar los productos: ${productosRes.reason.message}`)
       }
+
+      if (cajaRes.status === 'fulfilled') {
+        setCaja(cajaRes.value)
+      } else {
+        setCaja(null)
+        setErrorCaja(`No se pudo consultar el estado de la caja: ${cajaRes.reason.message}`)
+      }
     }
 
     cargarCatalogos()
@@ -127,6 +146,8 @@ function VentasPage() {
   const clientesParaVender = clientes.filter(
     (cliente) => cliente.activo && cliente.tipoCliente !== 'GENERICO',
   )
+
+  const hayCajaAbierta = caja?.sesion?.estado === 'ABIERTA'
 
   const cambiarFiltro = (setter) => (event) => {
     setter(event.target.value)
@@ -144,6 +165,7 @@ function VentasPage() {
   const cerrarModal = () => {
     setModal(null)
     setErrorForm(null)
+    setErrorMotivo(null)
   }
 
   const abrirCrear = () => {
@@ -197,6 +219,26 @@ function VentasPage() {
     }))
   }
 
+  const cambiarPago = (index, campo) => (event) => {
+    setForm((prev) => ({
+      ...prev,
+      pagos: prev.pagos.map((pago, i) =>
+        i === index ? { ...pago, [campo]: event.target.value } : pago,
+      ),
+    }))
+  }
+
+  const agregarPago = () => {
+    setForm((prev) => ({ ...prev, pagos: [...prev.pagos, pagoVacio()] }))
+  }
+
+  const quitarPago = (index) => {
+    setForm((prev) => ({
+      ...prev,
+      pagos: prev.pagos.filter((_, i) => i !== index),
+    }))
+  }
+
   const productoDe = (id_producto_fk) =>
     productos.find((producto) => producto.id_producto === Number(id_producto_fk))
 
@@ -211,8 +253,17 @@ function VentasPage() {
     0,
   )
 
+  const totalPagado = form.pagos.reduce(
+    (total, pago) => total + Number(pago.monto || 0),
+    0,
+  )
+
   const guardar = async (event) => {
     event.preventDefault()
+    if (!hayCajaAbierta) {
+      setErrorForm('No hay una sesión de caja abierta. Abra la caja antes de confirmar la venta.')
+      return
+    }
     setGuardando(true)
     setErrorForm(null)
 
@@ -222,6 +273,10 @@ function VentasPage() {
       detalles: form.detalles.map((detalle) => ({
         id_producto_fk: Number(detalle.id_producto_fk),
         cantidad: Number(detalle.cantidad),
+      })),
+      pagos: form.pagos.map((pago) => ({
+        medioPago: pago.medioPago,
+        monto: Number(pago.monto),
       })),
     }
 
@@ -237,24 +292,41 @@ function VentasPage() {
     }
   }
 
-  const anular = async (venta) => {
-    if (
-      !window.confirm(
-        `¿Anular la venta #${venta.id_venta}? La venta no se borra y no se revierte stock.`,
-      )
-    ) {
+  const abrirAnular = (venta) => {
+    setSeleccionada(venta)
+    setMotivoAnulacion('')
+    setErrorForm(null)
+    setErrorMotivo(null)
+    setError(null)
+    setMensaje(null)
+    setModal('anulacion')
+  }
+
+  const anular = async (event) => {
+    event.preventDefault()
+    if (!motivoAnulacion.trim()) {
+      setErrorMotivo('Ingresá el motivo de la anulación.')
       return
     }
 
-    setError(null)
-    setMensaje(null)
+    setGuardando(true)
     try {
-      const anulada = await ventasService.anular(venta.id_venta)
+      const anulada = await ventasService.anular(
+        seleccionada.id_venta,
+        motivoAnulacion.trim(),
+      )
       setSeleccionada((prev) => (prev?.id_venta === anulada.id_venta ? anulada : prev))
       setMensaje(`Venta #${anulada.id_venta} anulada.`)
+      setModal(null)
       setRecarga((n) => n + 1)
     } catch (err) {
-      setError(err.message)
+      if (err.campos?.motivo) {
+        setErrorMotivo(err.campos.motivo)
+      } else {
+        setErrorForm(err.message)
+      }
+    } finally {
+      setGuardando(false)
     }
   }
 
@@ -272,6 +344,12 @@ function VentasPage() {
 
       {error && <div className="banner banner-error">{error}</div>}
       {errorCatalogos && <div className="banner banner-error">{errorCatalogos}</div>}
+      {errorCaja && <div className="banner banner-error">{errorCaja}</div>}
+      {caja !== undefined && !hayCajaAbierta && !errorCaja && (
+        <div className="banner banner-error">
+          No hay una sesión de caja abierta. Abra la caja en el módulo Caja para poder vender.
+        </div>
+      )}
       {mensaje && <div className="banner banner-success">{mensaje}</div>}
 
       <div className="toolbar">
@@ -364,7 +442,7 @@ function VentasPage() {
                       <button
                         type="button"
                         className="btn btn-danger btn-sm"
-                        onClick={() => anular(venta)}
+                        onClick={() => abrirAnular(venta)}
                       >
                         Anular
                       </button>
@@ -403,10 +481,15 @@ function VentasPage() {
       {modal === 'crear' && (
         <Modal
           title="Nueva venta"
-          subtitle="Se confirma al guardar. El precio se toma de la lista del tipo de cliente."
+          subtitle={`Se confirma al guardar. Caja ${caja?.sesion ? `sesión #${caja.sesion.id_sesion}` : 'sin abrir'}. El precio se toma de la lista del tipo de cliente.`}
           onClose={cerrarModal}
         >
           {errorForm && <div className="banner banner-error">{errorForm}</div>}
+          {!hayCajaAbierta && (
+            <div className="aviso">
+              No hay caja abierta: abra una sesión en el módulo Caja antes de confirmar.
+            </div>
+          )}
 
           <form className="form" onSubmit={guardar}>
             <div className="form-row">
@@ -510,15 +593,89 @@ function VentasPage() {
               <small>Usa precios de catálogo; el servidor aplica la lista del cliente.</small>
             </div>
 
+            <div className="seccion-header">
+              <h3>Pagos</h3>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={agregarPago}>
+                Agregar pago
+              </button>
+            </div>
+
+            <div className="table-wrapper">
+              <table className="table table-compact">
+                <thead>
+                  <tr>
+                    <th>Medio</th>
+                    <th>Monto</th>
+                    <th className="table-actions" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {form.pagos.map((pago, index) => (
+                    <tr key={index}>
+                      <td>
+                        <select
+                          required
+                          value={pago.medioPago}
+                          onChange={cambiarPago(index, 'medioPago')}
+                        >
+                          {MEDIOS_PAGO.map((opcion) => (
+                            <option key={opcion.value} value={opcion.value}>
+                              {opcion.label}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td>
+                        <input
+                          required
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          value={pago.monto}
+                          onChange={cambiarPago(index, 'monto')}
+                          placeholder="0.00"
+                        />
+                      </td>
+                      <td className="table-actions">
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          disabled={form.pagos.length === 1}
+                          onClick={() => quitarPago(index)}
+                          aria-label="Quitar pago"
+                        >
+                          ×
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="total-filtro">
+              <span>Total pagado:</span>
+              <strong>${formatoNumero(totalPagado)}</strong>
+              <small>
+                Diferencia con el estimado: ${formatoNumero(totalPagado - totalEstimado)}. El
+                servidor exige que los pagos sumen el total final.
+              </small>
+            </div>
+
             <div className="aviso">
-              El vendedor se toma de la sesión. No se descuenta stock ni se genera comprobante.
+              Cada pago genera un ingreso en la caja abierta. El vendedor se toma de la sesión.
+              No se descuenta stock ni se genera comprobante.
             </div>
 
             <div className="modal-footer">
               <button type="button" className="btn btn-secondary" onClick={cerrarModal}>
                 Cancelar
               </button>
-              <button type="submit" className="btn btn-primary" disabled={guardando}>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={guardando || !hayCajaAbierta}
+              >
                 {guardando ? 'Guardando...' : 'Confirmar venta'}
               </button>
             </div>
@@ -588,12 +745,42 @@ function VentasPage() {
                 </table>
               </div>
 
+              <div className="seccion-header">
+                <h3>Pagos registrados en caja</h3>
+              </div>
+
+              <div className="table-wrapper">
+                <table className="table table-compact">
+                  <thead>
+                    <tr>
+                      <th>Medio</th>
+                      <th>Monto</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(seleccionada.pagos ?? []).map((pago, index) => (
+                      <tr key={index}>
+                        <td>{etiquetaMedio(pago.medioPago)}</td>
+                        <td className="mono">${formatoNumero(pago.monto)}</td>
+                      </tr>
+                    ))}
+                    {(!seleccionada.pagos || seleccionada.pagos.length === 0) && (
+                      <tr>
+                        <td colSpan="2" className="empty-state">
+                          Sin pagos registrados.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
               <div className="modal-footer">
                 {seleccionada.estado === 'CONFIRMADA' && (
                   <button
                     type="button"
                     className="btn btn-danger"
-                    onClick={() => anular(seleccionada)}
+                    onClick={() => abrirAnular(seleccionada)}
                   >
                     Anular venta
                   </button>
@@ -604,6 +791,49 @@ function VentasPage() {
               </div>
             </>
           )}
+        </Modal>
+      )}
+
+      {modal === 'anulacion' && seleccionada && (
+        <Modal
+          title="Anular venta"
+          subtitle={`Venta #${seleccionada.id_venta} · $${formatoNumero(seleccionada.total)}`}
+          onClose={cerrarModal}
+        >
+          <form className="form" onSubmit={anular} noValidate>
+            {errorForm && <div className="banner banner-error">{errorForm}</div>}
+
+            <div className="aviso" role="alert">
+              La venta no se borra: se revierten los cobros en la caja abierta y el stock que la
+              venta haya descontado, si lo hubo.
+            </div>
+
+            <label className="field">
+              <span>Motivo *</span>
+              <input
+                type="text"
+                value={motivoAnulacion}
+                onChange={(event) => {
+                  setMotivoAnulacion(event.target.value)
+                  if (errorMotivo) setErrorMotivo(null)
+                }}
+                maxLength={150}
+                aria-invalid={Boolean(errorMotivo)}
+                required
+                autoFocus
+              />
+              {errorMotivo && <small className="field-error">{errorMotivo}</small>}
+            </label>
+
+            <div className="modal-footer">
+              <button type="button" className="btn btn-secondary" onClick={cerrarModal}>
+                Cancelar
+              </button>
+              <button type="submit" className="btn btn-danger" disabled={guardando}>
+                {guardando ? 'Anulando...' : 'Anular venta'}
+              </button>
+            </div>
+          </form>
         </Modal>
       )}
     </section>

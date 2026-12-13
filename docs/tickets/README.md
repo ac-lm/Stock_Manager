@@ -23,12 +23,12 @@ dependencias resueltas.
 | `catalogo` | ✅ | — | `incidencias`, `stock`, `ventas`, `pedidos`, `costos`, `reportes` |
 | `clientes` | ✅ | — | `ventas`, `pedidos`, `reportes` |
 | `proveedores` | ✅ | `catalogo` (insumos) | `costos`, `reportes` |
-| `usuario` | 🟡 | — | `incidencias`, `ventas`, `stock`, `auditoria` |
-| `stock` | 🔴 | `catalogo`, `usuario` | `incidencias`, `ventas`, `pedidos`, `costos`, `reportes` |
-| `incidencias` | 🔴 | `catalogo` ✅, `usuario`, `stock` (solo descuento) | `reportes` |
-| `ventas` | 🔴 | `catalogo`, `clientes`, `usuario`, `stock` | `caja`, `reportes`, `auditoria` |
-| `pedidos` | 🔴 | `clientes`, `catalogo`, `stock` | `reportes` |
-| `caja` | 🔴 | `ventas`, `usuario` | `reportes` |
+| `usuario` | ✅ | — | `incidencias`, `ventas`, `stock`, `auditoria` |
+| `stock` | ✅ | `catalogo` ✅, `usuario` ✅ | `incidencias`, `ventas`, `pedidos`, `costos`, `reportes` |
+| `incidencias` | 🔴 | `catalogo` ✅, `usuario` ✅, `stock` ✅ (solo descuento) | `reportes` |
+| `ventas` | 🟡 | `catalogo` ✅, `clientes` ✅, `usuario` ✅, `stock` ✅ | `caja`, `reportes`, `auditoria` |
+| `pedidos` | 🔴 | `clientes` ✅, `catalogo` ✅, `stock` ✅ | `reportes` |
+| `caja` | 🟡 | `ventas` (alta y anulación listas), `usuario` ✅ | `reportes` |
 | `costos` | 🟡 | `catalogo`, `proveedores`, `stock`, `caja` (integraciones) | `reportes` |
 | `auditoria` | 🔴 | `usuario` (+ eventos de los demás módulos) | — (transversal) |
 | `reportes` | 🔴 | Todos | — |
@@ -39,9 +39,16 @@ dependencias resueltas.
   incidencias con descuento, confirmar ventas, recibir pedidos ni calcular costos.
 - **`usuario` es el segundo.** Varios módulos necesitan validar y registrar quién hizo cada cosa.
 - **`catalogo`, `clientes`, `proveedores` y `common` ya están**, así que no bloquean a nadie.
+- **`stock` está implementado** ([`stock/backlog.md`](stock/backlog.md)): movimientos con
+  `409` si no alcanza el saldo, ajustes, saldos, kardex y dos pantallas. Ya está integrado con
+  la anulación de ventas (CAJA-07); siguen pendientes `VEN-10`, `INC-07` y `CST-06`.
+- **`ventas` y `caja` ya cubren el ciclo completo** de alta, cobro y anulación: la anulación
+  revierte los cobros y devuelve el stock descontado, si lo hubo (CAJA-07). Falta la corrección
+  de cierres (CAJA-08).
 - **`costos` tiene el backend y la pantalla completos** (modelo, tipos, alta, edición, anulación,
-  filtros, totales, tests, Swagger y frontend); le faltan las integraciones con caja e ingresos de
-  mercadería y la auditoría de monto.
+  filtros, totales, tests, Swagger y frontend); la integración con caja (CST-05) ya está hecha y
+  la auditoría de monto (CST-08) quedó cubierta por el listener global, con su test. Falta la
+  integración con ingresos de mercadería (CST-06), bloqueada hasta acordarla con Lautaro.
 - **`reportes` va último**: depende de que existan datos de todos los módulos.
 - **`auditoria` es transversal**: conviene dejarla para cuando los módulos principales ya generen eventos.
 
@@ -53,6 +60,8 @@ dependencias resueltas.
 | `costos` | [`costos/backlog.md`](costos/backlog.md) |
 | `incidencias` | [`incidencias/backlog.md`](incidencias/backlog.md) |
 | `incidencias` (preguntas) | [`incidencias/preguntas.md`](incidencias/preguntas.md) |
+| `stock` | [`stock/backlog.md`](stock/backlog.md) |
+| `stock` (preguntas) | [`stock/preguntas.md`](stock/preguntas.md) |
 | `ventas` | [`ventas/backlog.md`](ventas/backlog.md) |
 | `ventas` (preguntas) | [`ventas/preguntas.md`](ventas/preguntas.md) |
 | `usuarios` | [`usuarios/backlog.md`](usuarios/backlog.md) |
