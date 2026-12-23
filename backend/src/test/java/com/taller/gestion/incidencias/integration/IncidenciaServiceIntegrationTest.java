@@ -194,6 +194,25 @@ class IncidenciaServiceIntegrationTest {
     }
 
     @Test
+    @DisplayName("Listar con filtros de fecha nulos devuelve 200 en PostgreSQL")
+    void listarConFiltrosNulosDevuelveOk() throws Exception {
+        guardarIncidencia("1.000");
+
+        mockMvc.perform(get("/api/incidencias"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].estado").value("ABIERTA"));
+
+        // El JPQL con (:desde IS NULL OR ...) fallaba en PostgreSQL con
+        // "could not determine data type of parameter" cuando desde/hasta llegan null.
+        mockMvc.perform(get("/api/incidencias")
+                        .param("estado", "ABIERTA")
+                        .param("id_tipo_incidencia", String.valueOf(ID_TIPO)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
     @WithAnonymousUser
     @DisplayName("Los endpoints de incidencias requieren sesión iniciada")
     void sinSesionDevuelve401() throws Exception {
