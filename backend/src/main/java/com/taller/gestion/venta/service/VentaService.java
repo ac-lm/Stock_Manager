@@ -66,10 +66,10 @@ public class VentaService {
             "No hay una sesión de caja abierta. Abra la caja antes de confirmar una venta";
 
     /**
-     * Arma y confirma la venta en un solo paso, junto con un ingreso de caja por cada pago.
-     * El precio no se recibe: se resuelve desde la lista del tipo de cliente, con fallback al
-     * precio de catálogo mientras no haya filas. No se descuenta stock: esa responsabilidad
-     * queda para VEN-10, cuando exista el módulo.
+     * Arma y confirma la venta en un solo paso: descuenta el stock de cada renglón (VEN-10) y
+     * registra un ingreso de caja por cada pago, todo en la misma transacción. El precio no se
+     * recibe: se resuelve desde la lista del tipo de cliente, con fallback al precio de catálogo
+     * mientras no haya filas. Si falta stock, la transacción se revierte completa y devuelve 409.
      */
     @Transactional
     public VentaResponseDTO crearVenta(VentaCreateDTO dto) {
@@ -122,6 +122,7 @@ public class VentaService {
         }
 
         Venta guardada = ventaRepository.save(venta);
+        descontarStock(guardada);
         registrarPagos(sesion, vendedor, guardada, dto.pagos());
 
         return mapearAResponse(guardada);
@@ -204,6 +205,18 @@ public class VentaService {
             throw new OperacionNoPermitidaException("La sesión de caja ya no está abierta");
         }
         return sesion;
+    }
+
+    /**
+     * VEN-10: un descuento por renglón, con la FK a la venta ya persistida. Cualquier falla
+     * (stock insuficiente, producto inexistente) revierte la venta y los pagos en la misma
+     * transacción; el alta no puede descontar dos veces el mismo renglón.
+     */
+    private void descontarStock(Venta venta) {
+        for (DetalleVenta detalle : venta.getDetalles()) {
+            stockService.descontarProductoDeVenta(
+                    venta, detalle.getId_producto_fk(), detalle.getCantidad());
+        }
     }
 
     private void registrarPagos(SesionCaja sesion, Usuario vendedor, Venta venta,

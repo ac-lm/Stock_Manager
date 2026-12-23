@@ -163,10 +163,26 @@ public class StockService {
     }
 
     /**
-     * CAJA-07: revierte las salidas que la venta haya generado. Si VEN-10 todavía no descontó
-     * stock, no hay nada que revertir y no se guarda ningún movimiento: la anulación no crea
-     * mercadería de la nada. Cuando VEN-10 registre sus salidas con {@code id_venta}, esta
-     * devolución pasa a funcionar sin cambios.
+     * VEN-10: descuenta el producto de una venta ya guardada y vincula la salida con esa venta
+     * mediante {@code id_venta}, para que CAJA-07 pueda revertirla al anular. El motivo de
+     * auditoría es {@code AJUSTE}: el discriminador de salida por venta es la FK, no el motivo.
+     */
+    public MovimientoStockResponseDTO descontarProductoDeVenta(
+            Venta venta, Long id_producto, BigDecimal cantidad) {
+        if (venta == null || venta.getId_venta() == null) {
+            throw new DatosInvalidosException(
+                    "La venta debe estar guardada antes de descontar stock");
+        }
+        return registrarMovimiento(
+                id_producto, null, TipoMovimientoStock.SALIDA,
+                MotivoMovimientoStock.AJUSTE, cantidad,
+                "Salida por venta #" + venta.getId_venta(), venta);
+    }
+
+    /**
+     * CAJA-07: revierte las salidas que la venta haya generado. Si la venta no registró salidas
+     * con {@code id_venta}, no se guarda ningún movimiento: la anulación no crea mercadería
+     * de la nada.
      */
     @Transactional
     public void devolverStockDeVenta(Long id_venta, String motivo) {

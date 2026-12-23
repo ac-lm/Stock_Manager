@@ -276,4 +276,37 @@ class StockServiceTest {
         assertThat(captor.getValue().getInsumo()).isSameAs(i);
         assertThat(captor.getValue().getProducto()).isNull();
     }
+
+    @Test
+    @DisplayName("VEN-10: descontar de una venta genera SALIDA con id_venta y descuenta el saldo")
+    void descontarProductoDeVenta_generaSalidaVinculada() {
+        Producto p = producto("8.000");
+        Venta v = venta(3L);
+        when(usuarioService.obtenerAutenticado()).thenReturn(usuario());
+        when(productoRepository.findByIdParaActualizar(1L)).thenReturn(Optional.of(p));
+        prepararGuardado();
+
+        MovimientoStockResponseDTO resultado = stockService.descontarProductoDeVenta(
+                v, 1L, new BigDecimal("2.500"));
+
+        assertThat(p.getStockActual()).isEqualByComparingTo("5.500");
+        assertThat(resultado.id_venta()).isEqualTo(3L);
+        assertThat(resultado.tipo()).isEqualTo(TipoMovimientoStock.SALIDA);
+        assertThat(resultado.motivo()).isEqualTo(MotivoMovimientoStock.AJUSTE);
+        assertThat(resultado.usuario()).isEqualTo("Lautaro");
+        ArgumentCaptor<MovimientoStock> captor = ArgumentCaptor.forClass(MovimientoStock.class);
+        verify(movimientoStockRepository).save(captor.capture());
+        assertThat(captor.getValue().getVenta()).isSameAs(v);
+        assertThat(captor.getValue().getObservaciones()).isEqualTo("Salida por venta #3");
+    }
+
+    @Test
+    @DisplayName("VEN-10: no se puede descontar sin una venta guardada")
+    void descontarProductoDeVenta_sinVentaGuardada_falla() {
+        assertThatThrownBy(() -> stockService.descontarProductoDeVenta(
+                new Venta(), 1L, new BigDecimal("1.000")))
+                .isInstanceOf(DatosInvalidosException.class)
+                .hasMessageContaining("venta debe estar guardada");
+        verify(movimientoStockRepository, never()).save(any());
+    }
 }

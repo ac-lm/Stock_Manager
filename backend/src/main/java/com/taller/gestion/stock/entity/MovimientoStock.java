@@ -24,8 +24,9 @@ import java.time.LocalDateTime;
 
 /**
  * Trazabilidad de stock. Cada movimiento afecta exactamente un producto o un insumo y es
- * inmutable: las correcciones se registran con otro movimiento. {@code id_venta} e
- * {@code id_ingreso_mercaderia} quedan reservados para integraciones futuras.
+ * inmutable: las correcciones se registran con otro movimiento. {@code id_venta} vincula las
+ * salidas por venta (VEN-10) y las devoluciones por anulación (CAJA-07);
+ * {@code id_ingreso_mercaderia} queda reservado para CST-06.
  */
 @Entity
 @Table(name = "Movimiento_Stock")
@@ -68,7 +69,7 @@ public class MovimientoStock {
     @Column(name = "observaciones", length = 150)
     private String observaciones;
 
-    // Reservado para VEN-10.
+    // Salidas por venta (VEN-10) y devoluciones por anulación (CAJA-07).
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_venta")
     private Venta venta;

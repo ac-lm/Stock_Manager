@@ -2,10 +2,10 @@
 
 Tickets del módulo `venta` escritos como rebanadas verticales. Esta primera tanda cubre solo
 **venta + detalle** (aclaración 3 de [`preguntas.md`](preguntas.md)): el alta se confirma en el
-momento, sin descuento de stock, sin pedidos y sin comprobantes. La integración con caja
-(CAJA-02) ya está incluida: exige sesión abierta y registra un ingreso por pago. La anulación
-también está integrada (CAJA-07): pide motivo, revierte los cobros y devuelve stock solo si
-existen salidas vinculadas a la venta. Los temas acordados pero diferidos quedan como tickets 🔴
+momento, descontando stock por renglón (`VEN-10`), sin pedidos ni comprobantes. La integración con
+caja (CAJA-02) ya está incluida: exige sesión abierta y registra un ingreso por pago. La anulación
+también está integrada (CAJA-07): pide motivo, revierte los cobros y devuelve el stock descontado
+mediante las salidas vinculadas a la venta. Los temas acordados pero diferidos quedan como tickets 🔴
 con su bloqueante explícito.
 
 **Decisiones vigentes de esta tanda:**
@@ -18,9 +18,9 @@ con su bloqueante explícito.
 - Alta y confirmación ocurren en el mismo paso. Estados: `CONFIRMADA` / `ANULADA`, sin
   `PENDIENTE`.
 - El vendedor se toma de `UsuarioService.obtenerAutenticado()`, nunca del body.
-- Falta stock **bloquea**: cuando se implemente `VEN-10`, la venta se rechaza con `409` y no se
-  registra movimiento. No se permite stock negativo. En esta tanda **no se descuenta stock**
-  (ver `VEN-10`).
+- Falta stock **bloquea** (`VEN-10`): la venta se rechaza con `409` y no se registra movimiento
+  ni cobro. No se permite stock negativo. Cada confirmación descuenta el stock de cada renglón en
+  la misma transacción y registra una `SALIDA` vinculada por `id_venta`.
 - `Venta.medio_pago` no existe: corresponde a `caja`.
 - Los totales se calculan en el backend desde los detalles; nunca se confían al cliente.
 
@@ -47,7 +47,7 @@ Leyenda de estado: ✅ Hecho · 🟡 En curso · 🟢 Listo · 🔴 Bloqueado.
 | [`VEN-07`](VEN-07-entregas-parciales.md) | Entregas parciales con `Detalle_Remito` | `VEN-06` | 🔴 |
 | [`VEN-08`](VEN-08-factura.md) | Emisión de factura | `VEN-06`, módulo de facturación | 🔴 |
 | [`VEN-09`](VEN-09-venta-desde-pedido.md) | Venta desde pedido con seña | módulos `pedidos` y `caja` | 🔴 |
-| [`VEN-10`](VEN-10-descuento-stock.md) | Descuento de stock al confirmar | — (`STOCK-01` listo, ticket pendiente) | 🔴 |
+| [`VEN-10`](VEN-10-descuento-stock.md) | Descuento de stock al confirmar | — | ✅ |
 | [`VEN-11`](VEN-11-tests.md) | Tests del módulo | `VEN-03`, `VEN-04`, `VEN-05` | ✅ |
 | [`VEN-12`](VEN-12-documentacion-swagger.md) | Documentación Swagger | `VEN-03`, `VEN-04`, `VEN-05` | ✅ |
 | [`VEN-13`](VEN-13-frontend-ventas.md) | Frontend de ventas | `VEN-03`, `VEN-05` (resueltos) | ✅ |
@@ -60,10 +60,11 @@ Leyenda de estado: ✅ Hecho · 🟡 En curso · 🟢 Listo · 🔴 Bloqueado.
 4. ~~En paralelo: `VEN-04` y `VEN-05`~~.
 5. ~~En paralelo: `VEN-11` y `VEN-12`~~.
 6. ~~`VEN-13`~~ (hecho).
-7. Los diferidos (`VEN-06` a `VEN-10`) cuando existan sus módulos y su DDL.
+7. ~~`VEN-10`~~ (hecho).
+8. Los diferidos (`VEN-06` a `VEN-09`) cuando existan sus módulos y su DDL.
 
-**Camino crítico cumplido hasta acá:** `VEN-01 → VEN-03 → VEN-04/VEN-05 → VEN-11/VEN-12 → VEN-13`.
-Lo que queda: `VEN-02` y los diferidos (`VEN-06` a `VEN-10`).
+**Camino crítico cumplido hasta acá:** `VEN-01 → VEN-03 → VEN-04/VEN-05 → VEN-11/VEN-12 → VEN-13 → VEN-10`.
+Lo que queda: `VEN-02` y los diferidos (`VEN-06` a `VEN-09`).
 
 ## Prerrequisitos (fuera del código de `venta`)
 
@@ -108,8 +109,9 @@ autorización de esta tanda era **solo leer**).
 
 ## Verificación del módulo
 
-Estado actual: `./mvnw clean compile` pasa y `./mvnw -Dtest='com.taller.gestion.venta.**' test`
-da **15 tests, 0 fallos** (10 de service y 5 de controller).
+Estado actual: `./mvnw test` pasa con **494 tests, 0 fallos**, y
+`./mvnw -Dtest='com.taller.gestion.venta.**' test` da **36 tests, 0 fallos** (22 de service,
+8 de controller, 2 de repository y 4 de integración con PostgreSQL).
 
 ```bash
 cd backend
@@ -136,17 +138,16 @@ Prueba manual en una base limpia:
 3. Dar de alta una venta a un gran cliente: el precio unitario debe salir de su lista por tipo.
 4. Intentar cambiar el precio en el body: debe ignorarse; no existe campo de descuento.
 5. Cargar una cantidad decimal: el total debe calcularse en backend con `BigDecimal`.
-6. Vender más de lo que hay en stock: en esta tanda se confirma porque todavía no se descuenta
-   stock; cuando entre `VEN-10` debe rechazarse con `409`.
-7. Anular la venta: queda `ANULADA`, no se borra y no se puede volver a anular.
+6. Vender más de lo que hay en stock: se rechaza con `409`, sin venta ni movimiento registrado;
+   al reponer stock, el reintento descuenta una sola vez.
+7. Anular la venta: queda `ANULADA`, no se borra, no se puede volver a anular y devuelve el stock
+   descontado con `ENTRADA`/`DEVOLUCION`.
 8. Verificar que `id_vendedor` es el usuario de la sesión, no el del body.
 
 ## Fuera de alcance de esta tanda
 
-- Descuento de stock y movimientos de stock (`VEN-10`, depende de `STOCK-01`).
 - Remito automático, entregas parciales y factura (`VEN-06`, `VEN-07`, `VEN-08`).
 - Pedidos, seña y `id_pedido` (`VEN-09`).
 - Medio de pago y cobro (corresponde a `caja`).
-- Frontend de ventas (`VEN-13`).
 - No se modifica `PROMPT_CONTEXTO.md`; sus reglas generales sobre stock quedan desactualizadas
   hasta que se revise por separado.

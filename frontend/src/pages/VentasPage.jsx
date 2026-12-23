@@ -663,8 +663,8 @@ function VentasPage() {
             </div>
 
             <div className="aviso">
-              Cada pago genera un ingreso en la caja abierta. El vendedor se toma de la sesión.
-              No se descuenta stock ni se genera comprobante.
+              Cada pago genera un ingreso en la caja abierta y cada renglón descuenta stock
+              (409 si no alcanza). El vendedor se toma de la sesión. No se genera comprobante.
             </div>
 
             <div className="modal-footer">

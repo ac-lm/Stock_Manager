@@ -41,7 +41,8 @@ dependencias resueltas.
 - **`catalogo`, `clientes`, `proveedores` y `common` ya están**, así que no bloquean a nadie.
 - **`stock` está implementado** ([`stock/backlog.md`](stock/backlog.md)): movimientos con
   `409` si no alcanza el saldo, ajustes, saldos, kardex y dos pantallas. Ya está integrado con
-  la anulación de ventas (CAJA-07); siguen pendientes `VEN-10`, `INC-07` y `CST-06`.
+  la anulación de ventas (CAJA-07), el descuento en ventas (`VEN-10`) y las mermas de
+  incidencias (`INC-07`); sigue pendiente `CST-06`.
 - **`ventas` y `caja` ya cubren el ciclo completo** de alta, cobro y anulación: la anulación
   revierte los cobros y devuelve el stock descontado, si lo hubo (CAJA-07). Falta la corrección
   de cierres (CAJA-08).

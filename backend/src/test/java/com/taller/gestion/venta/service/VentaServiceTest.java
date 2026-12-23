@@ -35,6 +35,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -52,10 +53,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -197,6 +200,61 @@ class VentaServiceTest {
         assertThat(r.pagos()).hasSize(1);
         assertThat(r.pagos().get(0).medioPago()).isEqualTo(MedioPago.EFECTIVO);
         assertThat(r.pagos().get(0).monto()).isEqualByComparingTo("250.00");
+
+        InOrder orden = inOrder(ventaRepository, stockService, movimientoCajaRepository);
+        orden.verify(ventaRepository).save(any(Venta.class));
+        orden.verify(stockService)
+                .descontarProductoDeVenta(any(Venta.class), eq(ID_PRODUCTO),
+                        eq(new BigDecimal("2.500")));
+        orden.verify(movimientoCajaRepository).save(any(MovimientoCaja.class));
+        verifyNoMoreInteractions(stockService);
+    }
+
+    @Test
+    @DisplayName("VEN-10: descuenta una vez por renglón, con la venta ya persistida")
+    void crear_variosRenglones_descuentaCadaUnoUnaVez() {
+        prepararGenerico();
+        prepararVendedorYProducto();
+        prepararCaja();
+        Producto segundo = new Producto();
+        segundo.setId_producto(20L);
+        segundo.setPrecio(new BigDecimal("50.00"));
+        when(productoService.obtenerPorId(20L)).thenReturn(segundo);
+
+        VentaCreateDTO dto = new VentaCreateDTO(null, null,
+                List.of(new DetalleVentaCreateDTO(ID_PRODUCTO, new BigDecimal("2.500")),
+                        new DetalleVentaCreateDTO(20L, new BigDecimal("1.000"))),
+                List.of(pago(MedioPago.EFECTIVO, "300.00")));
+
+        ventaService.crearVenta(dto);
+
+        ArgumentCaptor<Venta> captor = ArgumentCaptor.forClass(Venta.class);
+        verify(stockService, times(2))
+                .descontarProductoDeVenta(captor.capture(), any(), any());
+        assertThat(captor.getAllValues())
+                .allSatisfy(v -> assertThat(v.getId_venta()).isEqualTo(ID_VENTA));
+        verify(stockService).descontarProductoDeVenta(
+                any(Venta.class), eq(ID_PRODUCTO), eq(new BigDecimal("2.500")));
+        verify(stockService).descontarProductoDeVenta(
+                any(Venta.class), eq(20L), eq(new BigDecimal("1.000")));
+        verifyNoMoreInteractions(stockService);
+    }
+
+    @Test
+    @DisplayName("VEN-10: falta de stock devuelve 409 y no registra cobros")
+    void crear_sinStock_fallaSinRegistrarCobros() {
+        when(clienteService.obtenerGenerico()).thenReturn(generico());
+        prepararVendedorYProducto();
+        prepararCaja();
+        doThrow(new OperacionNoPermitidaException(
+                "Stock insuficiente para el producto. Saldo: 1.000, se intentó descontar: 2.500"))
+                .when(stockService).descontarProductoDeVenta(
+                        any(Venta.class), eq(ID_PRODUCTO), any());
+
+        assertThatThrownBy(() -> ventaService.crearVenta(dto(null, "2.500")))
+                .isInstanceOf(OperacionNoPermitidaException.class)
+                .hasMessageContaining("Stock insuficiente");
+        verify(movimientoCajaRepository, never()).save(any());
     }
 
     @Test

@@ -165,12 +165,14 @@ se puede modificar ni desactivar.
 | `fecha_vencimiento` | `date` | nullable; se usa cuando la venta viene de un pedido |
 
 Los renglones viven en `Detalle_Venta` con `@OneToMany` y `orphanRemoval`. Al confirmar la venta
-se exige una sesión `Sesion_Caja` `ABIERTA` y se crea un `Movimiento_Caja` `INGRESO`/`VENTA` por
-cada pago, con `id_venta`; venta y movimientos se guardan en la misma transacción. No existe
-`Venta.medio_pago` ni una tabla de pagos: los pagos se consultan desde `Movimiento_Caja` por
-`id_venta` y se exponen en `VentaResponseDTO.pagos`. Al anular (CAJA-07) la venta pasa a
-`ANULADA` sin borrarse, se crea un `EGRESO`/`ANULACION` por cada pago en la sesión abierta actual
-y se guardan las `ENTRADA`/`DEVOLUCION` de stock que correspondan, todo en una transacción.
+se exige una sesión `Sesion_Caja` `ABIERTA`, se descuenta `Producto.stock_actual` por cada renglón
+con una `SALIDA` vinculada por `id_venta` (`VEN-10`, `409` y rollback completo si falta stock) y
+se crea un `Movimiento_Caja` `INGRESO`/`VENTA` por cada pago, con `id_venta`; venta, descuentos y
+pagos se guardan en la misma transacción. No existe `Venta.medio_pago` ni una tabla de pagos: los
+pagos se consultan desde `Movimiento_Caja` por `id_venta` y se exponen en
+`VentaResponseDTO.pagos`. Al anular (CAJA-07) la venta pasa a `ANULADA` sin borrarse, se crea un
+`EGRESO`/`ANULACION` por cada pago en la sesión abierta actual y se revierten las salidas de stock
+con `ENTRADA`/`DEVOLUCION`, todo en una transacción.
 
 ### `Costo` (módulo `costos`)
 

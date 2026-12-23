@@ -31,8 +31,9 @@ import java.time.LocalDate;
 @Tag(name = "Ventas", description = "Alta, consulta y anulación de ventas. La venta se confirma "
         + "al cargarla: no existe estado pendiente. El vendedor se toma de la sesión y el precio "
         + "de la lista del tipo de cliente. Requiere caja abierta: cada pago genera un ingreso "
-        + "en la sesión. La anulación revierte los cobros y devuelve el stock descontado, si lo "
-        + "hubo. No se descuenta stock al confirmar (VEN-10) ni se generan comprobantes.")
+        + "en la sesión, y cada renglón descuenta stock con movimiento vinculado a la venta. "
+        + "La anulación revierte los cobros y devuelve el stock descontado. No se generan "
+        + "comprobantes.")
 public class VentaController {
 
     private final VentaService ventaService;
@@ -41,13 +42,15 @@ public class VentaController {
     @Operation(summary = "Confirmar una venta", description = "Arma y confirma la venta en un solo "
             + "paso. Si no se manda id_cliente se usa el genérico 'Consumidor final'. Requiere "
             + "una sesión de caja ABIERTA y pagos cuya suma iguale el total calculado; cada pago "
-            + "se registra como un movimiento INGRESO/VENTA en la misma transacción.")
+            + "se registra como un movimiento INGRESO/VENTA y cada renglón descuenta stock con "
+            + "una SALIDA vinculada por id_venta, todo en la misma transacción. Si falta stock, "
+            + "se devuelve 409 y no se registra nada.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Venta confirmada",
                     content = @Content(schema = @Schema(implementation = VentaResponseDTO.class))),
             @ApiResponse(responseCode = "400", description = "Datos inválidos o pagos que no suman el total"),
             @ApiResponse(responseCode = "404", description = "Cliente o producto no encontrado"),
-            @ApiResponse(responseCode = "409", description = "Cliente inactivo o caja cerrada")
+            @ApiResponse(responseCode = "409", description = "Cliente inactivo, caja cerrada o stock insuficiente")
     })
     public ResponseEntity<VentaResponseDTO> crear(@Valid @RequestBody VentaCreateDTO dto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(ventaService.crearVenta(dto));

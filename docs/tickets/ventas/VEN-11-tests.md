@@ -25,7 +25,9 @@ romper el cálculo de totales.
 - [x] Filtros del listado.
 - [x] Endpoints: 201, 200, 400.
 - [ ] Agregar tests de repositorio con Testcontainers.
-- [ ] Agregar tests de los tickets diferidos (`VEN-06` a `VEN-10`).
+- [x] Tests de integración de `VEN-10` (`VentaStockIntegrationTest`): descuento, 409 por stock
+      insuficiente, reintento y reversión por anulación.
+- [ ] Agregar tests de los tickets diferidos (`VEN-06` a `VEN-09`).
 
 ## Verificación
 
@@ -34,4 +36,5 @@ cd backend
 ./mvnw -Dtest='com.taller.gestion.venta.**' test
 ```
 
-Resultado actual: **15 tests, 0 fallos**.
+Resultado actual: **36 tests, 0 fallos** (22 de service, 8 de controller, 2 de repository y
+4 de integración con PostgreSQL). `./mvnw test` a nivel completo: **494 tests, 0 fallos**.
