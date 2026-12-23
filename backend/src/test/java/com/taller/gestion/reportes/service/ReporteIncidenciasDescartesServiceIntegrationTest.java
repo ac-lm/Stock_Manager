@@ -78,6 +78,8 @@ class ReporteIncidenciasDescartesServiceIntegrationTest {
 
     private void guardarIncidencia(long id, long idTipo, Long idProducto, Long idInsumo,
                                    String estado, String cantidad, LocalDateTime fecha) {
+        // id_usuario es FK real a Usuario desde INC-04/INC-06.
+        guardarUsuario(77L);
         jdbcTemplate.update(
                 "INSERT INTO Incidencia (id_incidencia, id_tipo_incidencia, id_producto, "
                         + "id_insumo, descripcion, cantidad_afectada, estado, fecha, id_usuario) "

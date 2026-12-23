@@ -62,7 +62,7 @@ class ReporteIncidenciasDescartesControllerTest {
                 List.of(new TipoIncidenciaOpcionDTO(101L, "Rotura", true)),
                 List.of(fila), new TotalesIncidenciasDescartesDTO(2, 2, 0, 1, 1),
                 List.of(new ConteoIncidenciaPorTipoDTO(101L, "Rotura", 2L)),
-                List.of("INC-07 pendiente"));
+                List.of("No existe vínculo 1:1 (INC-07)"));
     }
 
     @Test
@@ -102,7 +102,7 @@ class ReporteIncidenciasDescartesControllerTest {
                 .andExpect(jsonPath("$.filas[0].cantidadDescartada").value(1.0))
                 .andExpect(jsonPath("$.totales.incidencias").value(2))
                 .andExpect(jsonPath("$.incidenciasPorTipo[0].incidencias").value(2))
-                .andExpect(jsonPath("$.avisos[0]").value("INC-07 pendiente"));
+                .andExpect(jsonPath("$.avisos[0]").value("No existe vínculo 1:1 (INC-07)"));
 
         verify(service).incidenciasDescartes(
                 LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30),

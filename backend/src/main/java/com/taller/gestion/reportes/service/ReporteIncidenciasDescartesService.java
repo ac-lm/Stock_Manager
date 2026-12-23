@@ -39,13 +39,15 @@ import java.util.Set;
 public class ReporteIncidenciasDescartesService {
 
     public static final List<String> AVISOS = List.of(
-            "No existe un vínculo 1:1 entre incidencia y descarte; INC-07 sigue pendiente.",
+            "No existe un vínculo 1:1 entre incidencia y descarte (INC-07 descuenta MERMA al cerrar).",
             "Puede haber MERMA sin incidencia e incidencia sin MERMA. Cuando coinciden se marca "
                     + "posible traslape, sin sumar ni restar.",
-            "Una incidencia puede afectar producto e insumo a la vez y cerrarla hoy no descuenta stock.",
+            "Una incidencia puede afectar producto e insumo a la vez; al cerrar se descuenta "
+                    + "el stock de ambos con motivo MERMA.",
             "Cuenta como descarte solo SALIDA con motivo MERMA y sin id_venta; ENTRADA/MERMA no cuenta.",
             "Los tipos inactivos aparecen si tienen historial y se marcan como inactivos en el selector.",
-            "Los usuarios de Incidencia son ids libres sin FK, distintos del usuario del movimiento.");
+            "Los usuarios de alta y resolución salen de la sesión (FK a Usuario) y pueden diferir "
+                    + "del usuario del movimiento de stock.");
 
     private static final int MAX_ANIOS = 5;
     private static final String SIN_INCIDENCIA = "Sin incidencia";
