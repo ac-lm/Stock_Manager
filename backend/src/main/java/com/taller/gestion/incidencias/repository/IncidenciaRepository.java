@@ -2,33 +2,58 @@ package com.taller.gestion.incidencias.repository;
 
 import com.taller.gestion.incidencias.entity.EstadoIncidencia;
 import com.taller.gestion.incidencias.entity.Incidencia;
+import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Repository
-public interface IncidenciaRepository extends JpaRepository<Incidencia, Long> {
+public interface IncidenciaRepository
+        extends JpaRepository<Incidencia, Long>, JpaSpecificationExecutor<Incidencia> {
 
-    @Query("""
-            SELECT i FROM Incidencia i
-            WHERE (:estado IS NULL OR i.estado = :estado)
-              AND (:id_tipo_incidencia IS NULL OR i.tipoIncidencia.id_tipo_incidencia = :id_tipo_incidencia)
-              AND (:id_insumo IS NULL OR i.insumo.id_insumo = :id_insumo)
-              AND (:id_producto IS NULL OR i.producto.id_producto = :id_producto)
-              AND (:desde IS NULL OR i.fecha >= :desde)
-              AND (:hasta IS NULL OR i.fecha <= :hasta)
-            """)
-    Page<Incidencia> buscar(
-            @Param("estado") EstadoIncidencia estado,
-            @Param("id_tipo_incidencia") Long id_tipo_incidencia,
-            @Param("id_insumo") Long id_insumo,
-            @Param("id_producto") Long id_producto,
-            @Param("desde") LocalDateTime desde,
-            @Param("hasta") LocalDateTime hasta,
-            Pageable pageable);
+    /**
+     * Criteria en vez de JPQL con parámetros opcionales: cuando desde/hasta llegan null,
+     * PostgreSQL no puede inferir el tipo del parámetro y falla con
+     * "cannot cast type bytea to date/timestamp". Acá solo se agrega el predicado presente.
+     */
+    default Page<Incidencia> buscar(
+            EstadoIncidencia estado,
+            Long id_tipo_incidencia,
+            Long id_insumo,
+            Long id_producto,
+            LocalDateTime desde,
+            LocalDateTime hasta,
+            Pageable pageable) {
+        Specification<Incidencia> filtros = (root, query, cb) -> {
+            List<Predicate> predicados = new ArrayList<>();
+            if (estado != null) {
+                predicados.add(cb.equal(root.get("estado"), estado));
+            }
+            if (id_tipo_incidencia != null) {
+                predicados.add(cb.equal(root.get("tipoIncidencia").get("id_tipo_incidencia"),
+                        id_tipo_incidencia));
+            }
+            if (id_insumo != null) {
+                predicados.add(cb.equal(root.get("insumo").get("id_insumo"), id_insumo));
+            }
+            if (id_producto != null) {
+                predicados.add(cb.equal(root.get("producto").get("id_producto"), id_producto));
+            }
+            if (desde != null) {
+                predicados.add(cb.greaterThanOrEqualTo(root.get("fecha"), desde));
+            }
+            if (hasta != null) {
+                predicados.add(cb.lessThanOrEqualTo(root.get("fecha"), hasta));
+            }
+            return cb.and(predicados.toArray(Predicate[]::new));
+        };
+        return findAll(filtros, pageable);
+    }
 }

@@ -18,8 +18,10 @@ public record IncidenciaResponseDTO(
         EstadoIncidencia estado,
         String observaciones,
         Long id_usuario,
+        String usuario,
         LocalDateTime fecha,
         Long id_usuario_resolucion,
+        String usuarioResolucion,
         LocalDateTime fechaResolucion,
         String resolucionAdoptada
 ) {

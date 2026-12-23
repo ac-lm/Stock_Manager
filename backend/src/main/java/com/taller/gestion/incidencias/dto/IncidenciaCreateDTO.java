@@ -20,8 +20,7 @@ public record IncidenciaCreateDTO(
         @Size(max = 100, message = "La descripción admite hasta 100 caracteres")
         String descripcion,
         @Size(max = 100, message = "Las observaciones admiten hasta 100 caracteres")
-        String observaciones,
-        Long id_usuario
+        String observaciones
 ) {
     public IncidenciaCreateDTO {
         descripcion = TextoUtil.limpiar(descripcion);

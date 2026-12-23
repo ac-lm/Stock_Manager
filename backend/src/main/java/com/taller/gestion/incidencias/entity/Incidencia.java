@@ -2,6 +2,7 @@ package com.taller.gestion.incidencias.entity;
 
 import com.taller.gestion.catalogo.entity.Insumo;
 import com.taller.gestion.catalogo.entity.Producto;
+import com.taller.gestion.usuario.entity.Usuario;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -54,13 +55,13 @@ public class Incidencia {
     @Column(name = "fecha", nullable = false)
     private LocalDateTime fecha;
 
-    // Temporal: sin FK hasta integrar el módulo usuario / login.
-    @Column(name = "id_usuario")
-    private Long id_usuario;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "id_usuario", nullable = false)
+    private Usuario usuario;
 
-    // Temporal: sin FK hasta integrar el módulo usuario / login.
-    @Column(name = "id_usuario_resolucion")
-    private Long id_usuario_resolucion;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_usuario_resolucion")
+    private Usuario usuarioResolucion;
 
     @Column(name = "fecha_resolucion")
     private LocalDateTime fechaResolucion;

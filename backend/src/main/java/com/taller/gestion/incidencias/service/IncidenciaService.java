@@ -15,6 +15,10 @@ import com.taller.gestion.incidencias.entity.EstadoIncidencia;
 import com.taller.gestion.incidencias.entity.Incidencia;
 import com.taller.gestion.incidencias.entity.TipoIncidencia;
 import com.taller.gestion.incidencias.repository.IncidenciaRepository;
+import com.taller.gestion.stock.entity.MotivoMovimientoStock;
+import com.taller.gestion.stock.service.StockService;
+import com.taller.gestion.usuario.entity.Usuario;
+import com.taller.gestion.usuario.service.UsuarioService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -32,6 +36,8 @@ public class IncidenciaService {
     private final TipoIncidenciaService tipoIncidenciaService;
     private final InsumoService insumoService;
     private final ProductoService productoService;
+    private final UsuarioService usuarioService;
+    private final StockService stockService;
 
     @Transactional
     public IncidenciaResponseDTO crearIncidencia(IncidenciaCreateDTO dto) {
@@ -49,7 +55,7 @@ public class IncidenciaService {
         incidencia.setDescripcion(dto.descripcion());
         incidencia.setCantidadAfectada(dto.cantidadAfectada());
         incidencia.setObservaciones(dto.observaciones());
-        incidencia.setId_usuario(dto.id_usuario());
+        incidencia.setUsuario(usuarioService.obtenerAutenticado());
         incidencia.setEstado(EstadoIncidencia.ABIERTA);
         incidencia.setFecha(LocalDateTime.now());
 
@@ -101,8 +107,9 @@ public class IncidenciaService {
     }
 
     /**
-     * Cierra la incidencia. El descuento de stock llega con INC-07, cuando exista
-     * el módulo stock; por ahora solo registra la resolución.
+     * INC-07: cierra la incidencia y descuenta el stock de los artículos afectados en la misma
+     * transacción. Si no alcanza el saldo, StockService lanza 409 y se hace rollback de todo,
+     * dejando la incidencia ABIERTA y sin movimientos registrados.
      */
     @Transactional
     public IncidenciaResponseDTO resolverIncidencia(Long id_incidencia, IncidenciaResolucionDTO dto) {
@@ -115,8 +122,23 @@ public class IncidenciaService {
             throw new DatosInvalidosException("La resolución adoptada es obligatoria");
         }
 
+        Usuario resolutor = usuarioService.obtenerAutenticado();
+
+        if (incidencia.getProducto() != null) {
+            stockService.descontarProducto(
+                    incidencia.getProducto().getId_producto(),
+                    incidencia.getCantidadAfectada(),
+                    MotivoMovimientoStock.MERMA);
+        }
+        if (incidencia.getInsumo() != null) {
+            stockService.descontarInsumo(
+                    incidencia.getInsumo().getId_insumo(),
+                    incidencia.getCantidadAfectada(),
+                    MotivoMovimientoStock.MERMA);
+        }
+
         incidencia.setResolucionAdoptada(dto.resolucionAdoptada());
-        incidencia.setId_usuario_resolucion(dto.id_usuario_resolucion());
+        incidencia.setUsuarioResolucion(resolutor);
         incidencia.setFechaResolucion(LocalDateTime.now());
         incidencia.setEstado(EstadoIncidencia.CERRADA);
 
@@ -155,6 +177,8 @@ public class IncidenciaService {
         TipoIncidencia tipo = incidencia.getTipoIncidencia();
         Insumo insumo = incidencia.getInsumo();
         Producto producto = incidencia.getProducto();
+        Usuario usuario = incidencia.getUsuario();
+        Usuario usuarioResolucion = incidencia.getUsuarioResolucion();
 
         return new IncidenciaResponseDTO(
                 incidencia.getId_incidencia(),
@@ -168,9 +192,11 @@ public class IncidenciaService {
                 incidencia.getCantidadAfectada(),
                 incidencia.getEstado(),
                 incidencia.getObservaciones(),
-                incidencia.getId_usuario(),
+                usuario != null ? usuario.getId_usuario() : null,
+                usuario != null ? usuario.getNombre() : null,
                 incidencia.getFecha(),
-                incidencia.getId_usuario_resolucion(),
+                usuarioResolucion != null ? usuarioResolucion.getId_usuario() : null,
+                usuarioResolucion != null ? usuarioResolucion.getNombre() : null,
                 incidencia.getFechaResolucion(),
                 incidencia.getResolucionAdoptada()
         );
