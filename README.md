@@ -72,11 +72,12 @@ npm run dev
 | `usuario` | Login, roles y consulta del usuario autenticado |
 | `stock` | Movimientos, ajuste manual, saldos y kardex; devuelve stock al anular ventas (CAJA-07) |
 | `clientes` | CRUD de clientes y lista de precios por tipo |
-| `incidencias` | Alta básica de incidencias |
+| `incidencias` | Alta, edición, filtros, resolución con descuento de stock (`MERMA`), ABM de tipos y frontend `/incidencias` |
 | `venta` | Alta y anulación de ventas; cobro y contramovimientos integrados con caja |
 | `caja` | Apertura, egresos, cierre e historial; anulación de ventas y revisión de diferencias |
 | `costos` | Alta, edición, anulación y consulta de costos; faltan integraciones |
-| `auditoria`, `pedidos`, `reportes` | Pendientes |
+| `auditoria`, `reportes` | Registro de auditoría y reportes REP-01 a REP-13 |
+| `pedidos` | Pendiente |
 
 ## Documentación
 

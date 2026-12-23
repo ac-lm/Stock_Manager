@@ -86,9 +86,20 @@ Los recursos dependientes se exponen anidados: `/api/catalogo/productos/{id_prod
 
 ### Incidencias
 
-| Método | Ruta |
-|---|---|
-| POST | `/api/incidencias` |
+Todos los endpoints requieren sesión iniciada; el usuario de alta y de resolución se toma de
+la sesión (nunca del body). Al resolver se descuenta el stock de los artículos afectados con
+motivo `MERMA` en la misma transacción, con rollback completo si no alcanza el saldo.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/incidencias` | Listado paginado con filtros (`estado`, `id_tipo_incidencia`, `id_insumo`, `id_producto`, `desde`, `hasta`) |
+| POST | `/api/incidencias` | Alta de una incidencia `ABIERTA` |
+| GET | `/api/incidencias/{id_incidencia}` | Detalle |
+| PUT | `/api/incidencias/{id_incidencia}` | Modificación (solo `ABIERTA`) |
+| PUT | `/api/incidencias/{id_incidencia}/resolver` | Cierre con descuento de stock |
+| DELETE | `/api/incidencias/{id_incidencia}` | Baja (solo `ABIERTA`) |
+| GET / POST | `/api/incidencias/tipos` | Listado y alta de tipos |
+| PUT / DELETE | `/api/incidencias/tipos/{id_tipo_incidencia}` | Modificación y baja lógica (`activo = false`) |
 
 ### Stock
 
@@ -109,7 +120,8 @@ Todos los endpoints requieren sesión iniciada; el usuario se toma de la sesión
 transacción. Una salida sin saldo suficiente devuelve `409` y no guarda nada: el stock nunca
 queda negativo. El alta de catálogo con stock genera un movimiento `INICIAL` a través del mismo
 servicio. La anulación de ventas (CAJA-07) revierte las salidas vinculadas a la venta con una
-`ENTRADA`/`DEVOLUCION`; las integraciones con incidencias, caja (cobros) y costos siguen pendientes.
+`ENTRADA`/`DEVOLUCION`, y la resolución de incidencias (INC-07) descuenta el stock con una
+`SALIDA`/`MERMA`; la integración con ingresos de mercadería (`CST-06`) sigue pendiente.
 
 ### Caja
 
@@ -135,7 +147,9 @@ migraciones Flyway en esta fase: el esquema se mantiene con `ddl-auto=update`.
 
 - `src/services/` contiene el cliente HTTP y un servicio por módulo.
 - `src/pages/` contiene una pantalla por módulo.
-- Las pantallas de catálogo, proveedores, ventas, costos, caja y stock consumen la API real.
+- Las pantallas de catálogo, proveedores, ventas, costos, caja, stock e incidencias consumen la API real.
+- `/incidencias` ofrece listado con filtros, alta, detalle, edición, resolución con aviso de
+  descuento y, para administradores, ABM de tipos de incidencia.
 - Caja tiene `/caja` (sesión abierta o apertura), `/caja/historial` (filtros y detalle) y
   `/caja/revision` (solo administradores).
 - Stock tiene `/stock/insumos` y `/stock/productos`, visibles para ambos roles: tabla de
@@ -166,7 +180,8 @@ cd frontend && npm run lint && npm run build
   `VentaService`, con devolución condicional de stock a través de `StockService`.
 - Caja Fase 3: corrección de cierres con auditoría (CAJA-08).
 - Vínculo entre egresos de caja y costos (CST-05).
-- Integraciones pendientes de stock: descuento en ventas (`VEN-10`), incidencias (`INC-07`) e
-  ingresos de mercadería (`CST-06`). `VEN-10` debe registrar sus `SALIDA` con `id_venta` para que
-  CAJA-07 las revierta automáticamente.
-- Módulos de negocio restantes: pedidos, auditoría y reportes.
+- Integraciones pendientes de stock: ingresos de mercadería (`CST-06`). El descuento en ventas
+  (`VEN-10`) y en incidencias (`INC-07`) ya está integrado; `VEN-10` registra sus `SALIDA` con
+  `id_venta` para que CAJA-07 las revierta automáticamente, e `INC-07` usa `MERMA` sin
+  `id_venta` para que REP-13 las cuente como descartes.
+- Módulos de negocio restantes: pedidos.

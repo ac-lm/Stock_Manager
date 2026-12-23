@@ -15,7 +15,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/incidencias/tipos")
 @RequiredArgsConstructor
-public class TipoIncidenciaController {
+public class TipoIncidenciaController implements TipoIncidenciaApi {
 
     private final TipoIncidenciaService tipoIncidenciaService;
 

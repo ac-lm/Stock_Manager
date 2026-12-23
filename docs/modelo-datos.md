@@ -84,21 +84,39 @@ Qué insumos provee cada proveedor.
 | `id_proveedor` | `bigint` | FK → `Proveedor`, not null |
 | `id_insumo` | `bigint` | FK → `Insumo`, not null |
 
+### `Tipo_Incidencia` (módulo `incidencias`)
+
+Catálogo editable de tipos de incidencia (baja lógica mediante `activo`).
+
+| Columna | Tipo | Restricciones |
+|---|---|---|
+| `id_tipo_incidencia` | `bigint` | PK, autoincremental |
+| `nombre` | `varchar(50)` | not null, sin duplicados |
+| `activo` | `boolean` | not null |
+
 ### `Incidencia` (módulo `incidencias`)
 
 | Columna | Tipo | Restricciones |
 |---|---|---|
 | `id_incidencia` | `bigint` | PK, autoincremental |
+| `id_tipo_incidencia` | `bigint` | FK → `Tipo_Incidencia`, not null |
 | `id_insumo` | `bigint` | FK → `Insumo`, nullable |
-| `tipo_incidencia` | `varchar(50)` | not null |
+| `id_producto` | `bigint` | FK → `Producto`, nullable |
 | `descripcion` | `varchar(100)` | nullable |
-| `cantidad_afectada` | `integer` | nullable |
-| `estado` | `varchar(50)` | nullable |
+| `cantidad_afectada` | `numeric(12,3)` | not null, > 0 |
+| `estado` | `varchar(20)` | not null (`ABIERTA` o `CERRADA`) |
 | `observaciones` | `varchar(100)` | nullable |
+| `fecha` | `timestamp` | not null |
+| `id_usuario` | `bigint` | FK → `Usuario`, not null (sesión que da de alta) |
+| `id_usuario_resolucion` | `bigint` | FK → `Usuario`, nullable (sesión que resuelve) |
+| `fecha_resolucion` | `timestamp` | nullable |
 | `resolucion_adoptada` | `varchar(100)` | nullable |
 
-> La relación con `Producto` está comentada en la entidad porque el modelo original la contempla,
-> pero todavía no se habilitó en el código.
+> `CHECK (id_producto IS NOT NULL OR id_insumo IS NOT NULL)`: toda incidencia afecta al menos
+> un producto o un insumo (puede afectar ambos). Al resolver, `IncidenciaService` descuenta
+> `cantidad_afectada` de cada artículo afectado a través de `StockService` con motivo `MERMA`,
+> en la misma transacción. No hay vínculo 1:1 con `Movimiento_Stock`; REP-13 cruza ambos
+> hechos de forma agregada por artículo y período.
 
 ### `Usuario` (módulo `usuario`)
 

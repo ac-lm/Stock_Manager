@@ -22,7 +22,7 @@ import java.time.LocalDateTime;
 @RestController
 @RequestMapping("/api/incidencias")
 @RequiredArgsConstructor
-public class IncidenciaController {
+public class IncidenciaController implements IncidenciaApi {
 
     private final IncidenciaService incidenciaService;
 
