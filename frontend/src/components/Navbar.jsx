@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/auth-context'
+import ThemeToggle from './ThemeToggle'
 
 // Configuración del menú. Un grupo con un solo enlace visible se renderiza como link directo.
 // "soloAdmin" se aplica al grupo entero o a un item suelto (Revisión de caja).
@@ -228,6 +229,7 @@ function Navbar() {
           <span className="app-user-name">{usuario.nombre}</span>
           <span className="app-user-role">{ROLES[usuario.rol] ?? usuario.rol}</span>
         </div>
+        <ThemeToggle />
         <button
           type="button"
           className="btn btn-secondary btn-sm"

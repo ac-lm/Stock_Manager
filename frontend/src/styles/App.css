@@ -47,7 +47,7 @@
 
 .app-link.active {
   background: var(--primary);
-  color: #fff;
+  color: var(--primary-foreground);
 }
 
 /* Menús desplegables del navbar */
@@ -85,7 +85,7 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
-  box-shadow: 0 8px 20px rgb(0 0 0 / 12%);
+  box-shadow: var(--shadow);
 }
 
 .nav-submenu-link {
@@ -105,7 +105,7 @@
 
 .nav-submenu-link.active {
   background: var(--primary);
-  color: #fff;
+  color: var(--primary-foreground);
 }
 
 /* En pantallas angostas el submenú baja en el flujo para no salirse del borde derecho. */
@@ -173,7 +173,7 @@
 
 .btn-primary {
   background: var(--primary);
-  color: #fff;
+  color: var(--primary-foreground);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -200,7 +200,7 @@
 .btn-danger:hover:not(:disabled) {
   background: var(--danger);
   border-color: var(--danger);
-  color: #fff;
+  color: var(--primary-foreground);
 }
 
 .btn-sm {
@@ -249,7 +249,7 @@
 }
 
 .table th {
-  background: #f9fafb;
+  background: var(--surface-alt);
   font-size: 0.78rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -263,7 +263,7 @@
 }
 
 .table tbody tr:hover {
-  background: #fafbfc;
+  background: var(--surface-hover);
 }
 
 .table-actions {
@@ -310,14 +310,14 @@
 }
 
 .banner-error {
-  background: #fef2f2;
-  border-color: #fecaca;
-  color: #991b1b;
+  background: var(--banner-error-bg);
+  border-color: var(--banner-error-border);
+  color: var(--banner-error-text);
 }
 
 .banner-success {
-  background: #ecfdf5;
-  border-color: #a7f3d0;
+  background: var(--banner-success-bg);
+  border-color: var(--banner-success-border);
   color: var(--success);
 }
 
@@ -360,12 +360,12 @@
 .field input:focus,
 .field select:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .field input:disabled,
 .field select:disabled {
-  background: #f3f4f6;
+  background: var(--surface-disabled);
   color: var(--muted);
 }
 
@@ -377,7 +377,7 @@
 .field input[aria-invalid='true']:focus,
 .field select[aria-invalid='true']:focus {
   border-color: var(--danger);
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+  box-shadow: 0 0 0 3px var(--focus-ring-danger);
 }
 
 .field-error {
@@ -406,7 +406,7 @@
   align-items: center;
   justify-content: center;
   padding: 1.25rem;
-  background: rgba(15, 23, 42, 0.55);
+  background: var(--overlay);
 }
 
 .modal {
@@ -489,7 +489,7 @@
 
 .toolbar-search:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .check {
@@ -519,12 +519,12 @@
 }
 
 .badge-activo {
-  background: #ecfdf5;
+  background: var(--badge-activo-bg);
   color: var(--success);
 }
 
 .badge-inactivo {
-  background: #f3f4f6;
+  background: var(--badge-inactivo-bg);
   color: var(--muted);
 }
 
@@ -534,10 +534,10 @@
 
 .aviso {
   padding: 0.7rem 0.9rem;
-  border: 1px solid #fde68a;
+  border: 1px solid var(--aviso-border);
   border-radius: 6px;
-  background: #fffbeb;
-  color: #92400e;
+  background: var(--aviso-bg);
+  color: var(--aviso-text);
   font-size: 0.88rem;
 }
 
@@ -571,7 +571,7 @@
 .toolbar select:focus,
 .toolbar input[type='number']:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .total-filtro {
@@ -783,17 +783,17 @@
 }
 
 .badge-abierta {
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: var(--badge-abierta-bg);
+  color: var(--badge-abierta-text);
 }
 
 .badge-pendiente {
-  background: #fffbeb;
-  color: #b45309;
+  background: var(--badge-pendiente-bg);
+  color: var(--badge-pendiente-text);
 }
 
 .badge-cerrada {
-  background: #ecfdf5;
+  background: var(--badge-cerrada-bg);
   color: var(--success);
 }
 
@@ -935,7 +935,7 @@
 .toolbar-campo input:focus,
 .toolbar-campo select:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .toolbar-campo input[type='search'] {
@@ -1043,7 +1043,7 @@
 }
 
 .fila-pendiente td {
-  background: #fffbeb;
+  background: var(--fila-pendiente-bg);
   font-weight: 500;
 }
 
@@ -1061,8 +1061,8 @@
 
 .badge-alerta {
   margin-left: 0.4rem;
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--badge-alerta-bg);
+  color: var(--badge-alerta-text);
 }
 
 .table-stock {
@@ -1070,14 +1070,53 @@
 }
 
 .fila-bajo-minimo td {
-  background: #fef2f2;
+  background: var(--fila-bajo-minimo-bg);
   font-weight: 500;
 }
 
 .table tfoot th,
 .table tfoot td {
-  background: #f9fafb;
+  background: var(--surface-alt);
   border-top: 2px solid var(--border);
   border-bottom: none;
   font-weight: 600;
+}
+
+/* Selector de tema */
+
+.theme-toggle {
+  white-space: nowrap;
+}
+
+.login-tema {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.75rem;
+}
+
+/* Gráficos (Recharts): grilla, ejes, leyenda y tooltip siguen el tema activo */
+
+.recharts-cartesian-grid line {
+  stroke: var(--chart-grid);
+}
+
+.recharts-cartesian-axis-tick text,
+.recharts-legend-item-text,
+.recharts-reference-line text {
+  fill: var(--chart-tick);
+}
+
+.recharts-tooltip-cursor {
+  fill: var(--chart-cursor);
+}
+
+.recharts-default-tooltip {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 6px;
+  color: var(--text) !important;
+}
+
+.recharts-tooltip-item-list .recharts-tooltip-item {
+  color: var(--text) !important;
 }

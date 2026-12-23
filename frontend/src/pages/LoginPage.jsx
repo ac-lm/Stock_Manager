@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/auth-context'
+import ThemeToggle from '../components/ThemeToggle'
 
 function LoginPage() {
   const { usuario, login } = useAuth()
@@ -38,6 +39,9 @@ function LoginPage() {
   return (
     <div className="login-page">
       <section className="login-card">
+        <div className="login-tema">
+          <ThemeToggle />
+        </div>
         <header className="login-header">
           <h1>Stock Manager</h1>
           <p>Ingresá con tu email y contraseña para usar el sistema.</p>
