@@ -3,7 +3,8 @@
 Tickets del módulo `stock` escritos como rebanadas verticales. Esta primera tanda es el
 **alcance elegido (opción B del relevamiento)**: núcleo de movimientos con ajuste manual,
 consultas/kardex y pantalla. La única integración incorporada después es CAJA-07 (devolución al
-anular ventas); siguen pendientes `VEN-10`, `INC-07` y `CST-06`.
+anular ventas), el descuento en ventas (`VEN-10`) y las mermas de incidencias (`INC-07`);
+sigue pendiente `CST-06`.
 
 **Decisiones vigentes:**
 
@@ -90,7 +91,7 @@ Leyenda de estado: ✅ Hecho · 🟡 En curso · 🟢 Listo · 🔴 Bloqueado.
 | `id_usuario` | `bigint` | FK → `Usuario`, not null |
 | `fecha_hora` | `timestamp` | not null |
 | `observaciones` | `varchar(150)` | nullable |
-| `id_venta` | `bigint` | FK → `Venta`, nullable; reservado para `VEN-10` |
+| `id_venta` | `bigint` | FK → `Venta`, nullable; salidas por venta (`VEN-10`) y devoluciones por anulación (`CAJA-07`) |
 | `id_ingreso_mercaderia` | `bigint` | nullable; reservado para `CST-06` |
 
 **Reglas:**
@@ -312,8 +313,6 @@ Prueba manual en base limpia:
 
 ## Fuera de alcance de esta tanda
 
-- Descuento de stock al confirmar ventas (`VEN-10`).
-- Descuento al cerrar incidencias (`INC-07`).
 - Ingresos de mercadería y generación automática del costo (`CST-06`).
 - Pedidos, auditoría, reportes y stock negativo.
 
@@ -324,6 +323,5 @@ Prueba manual en base limpia:
   pendiente.
 - `INC-07` exige `409` con stock insuficiente: es compatible con la regla de este módulo.
 - `CAJA-07` quedó resuelto el 26/11/2026 con devolución condicional: al anular se buscan las
-  `SALIDA` con `id_venta` y se genera una `ENTRADA`/`DEVOLUCION` por cada una. Como `VEN-10`
-  todavía no descuenta, hoy no se mueve stock; cuando se implemente, debe registrar sus salidas
-  con la FK `id_venta` para que la devolución funcione sin cambios.
+  `SALIDA` con `id_venta` y se genera una `ENTRADA`/`DEVOLUCION` por cada una. `VEN-10` registra
+  esas salidas con `id_venta`, por lo que la devolución funciona sin cambios.

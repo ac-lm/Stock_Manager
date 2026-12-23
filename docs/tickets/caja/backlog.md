@@ -264,9 +264,9 @@ auditar la operación de la caja.
 - [x] Limitar la devolución en efectivo al efectivo disponible en esa sesión (`409` si alcanza
   menos). Las transferencias no tienen ese límite, igual que en CAJA-03.
 - [x] Devolver stock con un `Movimiento_Stock` `ENTRADA`/`DEVOLUCION` **por cada `SALIDA` que la
-  venta haya registrado con su `id_venta`**, vinculado a la misma venta. Hoy VEN-10 todavía no
-  descuenta stock, por lo que no se genera stock de la nada; cuando se implemente, la devolución
-  empieza a funcionar sin cambios en este ticket.
+  venta haya registrado con su `id_venta`**, vinculado a la misma venta. Con `VEN-10` implementado,
+  cada venta confirmada registra esas salidas y la anulación las revierte sin cambios en este
+  ticket, sin crear stock de la nada.
 - [ ] Registrar en auditoría (postergado junto con el módulo `auditoria`).
 
 **Archivos:** `AnularVentaDTO`, `CajaService.anularCobrosDeVenta`,

@@ -344,9 +344,10 @@ function ReporteMovimientosStockPage() {
       </form>
 
       <p className="aviso">
-        Las salidas por venta van a aparecer cuando se implemente VEN-10: hoy no se registra
-        ninguna, así que esa columna da 0. Las cantidades se suman solo dentro del mismo artículo y
-        unidad; los totales informan artículos y movimientos, nunca suman kg con unidades.
+        Las salidas por venta son las <strong>SALIDA</strong> con <strong>id_venta</strong> (descuentos
+        al confirmar ventas); descarte, ajuste y otras salidas solo cuentan las que no llevan{' '}
+        <strong>id_venta</strong>. Las cantidades se suman solo dentro del mismo artículo y unidad;
+        los totales informan artículos y movimientos, nunca suman kg con unidades.
       </p>
       {filtros.id_proveedor && (
         <p className="aviso">

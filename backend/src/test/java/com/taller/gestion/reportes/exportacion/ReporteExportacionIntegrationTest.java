@@ -590,7 +590,7 @@ class ReporteExportacionIntegrationTest {
                             new BigDecimal("3.000"), TipoDatoExportable.DECIMAL))
                     .contains(formateadorValores.formatear(
                             new BigDecimal("1.000"), TipoDatoExportable.DECIMAL))
-                    .contains("VEN-10")
+                    .contains("Salidas por venta: SALIDA con id_venta")
                     .contains("Totales")
                     .doesNotContain("Café");
         }

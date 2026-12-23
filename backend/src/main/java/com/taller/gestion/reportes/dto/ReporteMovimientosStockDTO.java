@@ -56,7 +56,7 @@ public record ReporteMovimientosStockDTO(
                 + "; Proveedor: " + (idProveedor == null ? "Todos" : "#" + idProveedor)
                 + "; Artículos: " + totales.articulos()
                 + "; Movimientos: " + totales.movimientos()
-                + "; Las salidas por venta aparecerán cuando se implemente VEN-10";
+                + "; Salidas por venta: SALIDA con id_venta";
     }
 
     @Override

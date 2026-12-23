@@ -68,4 +68,4 @@ A confirmar con Lautaro antes de empezar; las respuestas vigentes son las de
   hace falta cargarlo a mano.
 - Falta el módulo que origina el ingreso de mercadería.
 - **Bloqueado:** requiere acuerdo con Lautaro sobre las decisiones abiertas antes de tocar Stock o
-  crear el módulo de ingresos. Los tickets `INC-07` y `VEN-10` tampoco están integrados.
+  crear el módulo de ingresos. `INC-07` y `VEN-10` ya están integrados con `StockService`.

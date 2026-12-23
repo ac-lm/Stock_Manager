@@ -23,15 +23,15 @@ public record MovimientoStockFilaDTO(
         @Schema(description = "Suma de ENTRADA, incluida INICIAL", example = "9.000")
         BigDecimal entradas,
 
-        @Schema(description = "Suma de SALIDA con id_venta; hoy 0 hasta VEN-10", example = "2.000")
+        @Schema(description = "Suma de SALIDA con id_venta (descuentos por venta)", example = "2.000")
         BigDecimal salidasVenta,
 
-        @Schema(description = "Suma de SALIDA con motivo MERMA", example = "1.000")
+        @Schema(description = "Suma de SALIDA sin id_venta con motivo MERMA", example = "1.000")
         BigDecimal descartes,
 
-        @Schema(description = "Suma de SALIDA con motivo AJUSTE", example = "0.500")
+        @Schema(description = "Suma de SALIDA sin id_venta con motivo AJUSTE", example = "0.500")
         BigDecimal ajustes,
 
-        @Schema(description = "Suma de SALIDA con otro motivo", example = "0.250")
+        @Schema(description = "Suma de SALIDA sin id_venta con otro motivo", example = "0.250")
         BigDecimal otrasSalidas) {
 }

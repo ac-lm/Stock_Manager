@@ -17,9 +17,9 @@ public interface ReporteMovimientosStockApi {
 
     @Operation(summary = "Entradas, salidas y descartes de stock",
             description = "Movimientos del rango agrupados por artículo. Una salida es por venta "
-                    + "cuando lleva id_venta (VEN-10 todavía no las genera), descarte si es MERMA, "
-                    + "ajuste si es AJUSTE y 'otras salidas' en cualquier otro caso. El proveedor "
-                    + "se filtra por Proveedor_Insumo: solo aplica a insumos.")
+                    + "cuando lleva id_venta (descuentos de VEN-10); sin id_venta, es descarte si "
+                    + "es MERMA, ajuste si es AJUSTE y 'otras salidas' en cualquier otro caso. "
+                    + "El proveedor se filtra por Proveedor_Insumo: solo aplica a insumos.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Reporte de movimientos"),
             @ApiResponse(responseCode = "400", description = "Rango o filtro inválido",
