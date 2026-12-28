@@ -140,10 +140,9 @@ function InsumosPage() {
 
       <div className="card">
         <div className="table-wrapper">
-          <table className="table">
+          <table className="table table-cards">
             <thead>
               <tr>
-                <th>ID</th>
                 <th>Nombre</th>
                 <th>Unidad</th>
                 <th>Stock actual</th>
@@ -155,20 +154,19 @@ function InsumosPage() {
             <tbody>
               {!cargando && insumos.length === 0 && (
                 <tr>
-                  <td colSpan="7" className="empty-state">
+                  <td colSpan="6" className="empty-state">
                     No hay insumos cargados todavía.
                   </td>
                 </tr>
               )}
               {insumos.map((insumo) => (
                 <tr key={insumo.id_insumo}>
-                  <td className="mono">{insumo.id_insumo}</td>
-                  <td>{insumo.nombre}</td>
-                  <td>{insumo.unidadMedida}</td>
-                  <td>{formatoNumero(insumo.stockActual, 3)}</td>
-                  <td>{formatoNumero(insumo.stockMinimo, 0)}</td>
-                  <td>{formatoNumero(insumo.costo)}</td>
-                  <td className="table-actions">
+                  <td data-label="Nombre">{insumo.nombre}</td>
+                  <td data-label="Unidad">{insumo.unidadMedida}</td>
+                  <td data-label="Stock actual">{formatoNumero(insumo.stockActual, 3)}</td>
+                  <td data-label="Stock mínimo">{formatoNumero(insumo.stockMinimo, 0)}</td>
+                  <td data-label="Costo">{formatoNumero(insumo.costo)}</td>
+                  <td className="table-actions" data-label="Acciones">
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"
@@ -195,7 +193,7 @@ function InsumosPage() {
       {modalAbierto && (
         <Modal
           title={editando ? 'Editar insumo' : 'Nuevo insumo'}
-          subtitle={editando ? `ID ${editando.id_insumo}` : 'Completá los datos del insumo.'}
+          subtitle={editando ? 'Modificá los datos del insumo.' : 'Completá los datos del insumo.'}
           onClose={() => setModalAbierto(false)}
         >
           <form className="form" onSubmit={guardar}>

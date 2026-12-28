@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom'
 import Modal from '../components/Modal'
 import MovimientosCajaTable from '../components/caja/MovimientosCajaTable'
 import TotalesCaja from '../components/caja/TotalesCaja'
+import { useAuth } from '../context/auth-context'
 import { cajaService } from '../services/cajaService'
+import { usuariosService } from '../services/usuariosService'
 import {
   ESTADOS_CAJA,
   claseDiferencia,
@@ -16,9 +18,14 @@ import {
 } from '../utils/caja'
 
 const TAMANIO_PAGINA = 10
+const TAMANO_LISTA_USUARIOS = 1000
 
 function CajaHistorialPage() {
+  const { usuario } = useAuth()
+  const esAdmin = usuario?.rol === 'ADMINISTRADOR'
+
   const [sesiones, setSesiones] = useState([])
+  const [usuarios, setUsuarios] = useState([])
   const [pagina, setPagina] = useState(0)
   const [totalPaginas, setTotalPaginas] = useState(0)
   const [totalElementos, setTotalElementos] = useState(0)
@@ -33,6 +40,28 @@ function CajaHistorialPage() {
   const [detalle, setDetalle] = useState(null)
   const [modal, setModal] = useState(null)
   const [cargandoDetalle, setCargandoDetalle] = useState(false)
+
+  useEffect(() => {
+    if (!esAdmin) return undefined
+    let cancelado = false
+
+    usuariosService
+      .listar({ size: TAMANO_LISTA_USUARIOS, incluirInactivos: true })
+      .then((data) => {
+        if (cancelado) return
+        const ordenados = [...(data.content ?? [])].sort((a, b) =>
+          a.nombre.localeCompare(b.nombre, 'es'),
+        )
+        setUsuarios(ordenados)
+      })
+      .catch(() => {
+        // Si falla la carga, el filtro de usuario queda solo con la opción "Todos".
+      })
+
+    return () => {
+      cancelado = true
+    }
+  }, [esAdmin])
 
   useEffect(() => {
     let cancelado = false
@@ -108,8 +137,7 @@ function CajaHistorialPage() {
         <div>
           <h1>Historial de caja</h1>
           <p className="page-subtitle">
-            Sesiones abiertas y cerradas. El filtro por usuario incluye a quien abrió y a quien
-            cerró.
+            Sesiones abiertas y cerradas con sus totales y diferencias.
           </p>
         </div>
         <div className="caja-acciones">
@@ -155,15 +183,21 @@ function CajaHistorialPage() {
           ))}
         </select>
 
-        <input
-          type="number"
-          min="1"
-          placeholder="ID de usuario"
-          value={id_usuario}
-          onChange={cambiarFiltro(setIdUsuario)}
-          aria-label="Filtrar por usuario que abrió o cerró"
-          title="Coincide con quien abrió o quien cerró la sesión"
-        />
+        {esAdmin && (
+          <select
+            value={id_usuario}
+            onChange={cambiarFiltro(setIdUsuario)}
+            aria-label="Filtrar por usuario que abrió o cerró"
+            title="Filtra por quien abrió o quien cerró la sesión"
+          >
+            <option value="">Todos los usuarios</option>
+            {usuarios.map((u) => (
+              <option key={u.id_usuario} value={u.id_usuario}>
+                {u.nombre}
+              </option>
+            ))}
+          </select>
+        )}
 
         <button type="button" className="btn btn-secondary btn-sm" onClick={limpiarFiltros}>
           Limpiar filtros
@@ -172,10 +206,9 @@ function CajaHistorialPage() {
 
       <div className="card">
         <div className="table-wrapper">
-          <table className="table">
+          <table className="table table-cards">
             <thead>
               <tr>
-                <th>Sesión</th>
                 <th>Apertura</th>
                 <th>Cierre</th>
                 <th>Abrió</th>
@@ -190,39 +223,38 @@ function CajaHistorialPage() {
             <tbody>
               {!cargando && sesiones.length === 0 && (
                 <tr>
-                  <td colSpan="10" className="empty-state">
+                  <td colSpan="9" className="empty-state">
                     No se encontraron sesiones de caja.
                   </td>
                 </tr>
               )}
               {sesiones.map((sesion) => (
                 <tr key={sesion.id_sesion}>
-                  <td className="mono">#{sesion.id_sesion}</td>
-                  <td>{formatearFechaHora(sesion.fechaApertura, sesion.horaApertura)}</td>
-                  <td>
+                  <td data-label="Apertura">{formatearFechaHora(sesion.fechaApertura, sesion.horaApertura)}</td>
+                  <td data-label="Cierre">
                     {sesion.fechaCierre
                       ? formatearFechaHora(sesion.fechaCierre, sesion.horaCierre)
                       : '—'}
                   </td>
-                  <td>{sesion.usuarioApertura}</td>
-                  <td>{sesion.usuarioCierre ?? '—'}</td>
-                  <td className="mono">{formatearMonto(sesion.totales.totalEsperado)}</td>
-                  <td className="mono">
+                  <td data-label="Abrió">{sesion.usuarioApertura}</td>
+                  <td data-label="Cerró">{sesion.usuarioCierre ?? '—'}</td>
+                  <td className="mono" data-label="Esperado">{formatearMonto(sesion.totales.totalEsperado)}</td>
+                  <td className="mono" data-label="Declarado">
                     {sesion.totales.totalDeclarado != null
                       ? formatearMonto(sesion.totales.totalDeclarado)
                       : '—'}
                   </td>
-                  <td className={claseDiferencia(sesion.totales.diferencia)}>
+                  <td className={claseDiferencia(sesion.totales.diferencia)} data-label="Diferencia">
                     {sesion.totales.diferencia != null
                       ? diferenciaConSigno(sesion.totales.diferencia)
                       : '—'}
                   </td>
-                  <td>
+                  <td data-label="Estado">
                     <span className={claseEstado(sesion.estado)}>
                       {etiquetaEstado(sesion.estado)}
                     </span>
                   </td>
-                  <td className="table-actions">
+                  <td className="table-actions" data-label="Acciones">
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"
@@ -263,7 +295,7 @@ function CajaHistorialPage() {
 
       {modal === 'detalle' && (
         <Modal
-          title={sesionDetalle ? `Sesión #${sesionDetalle.id_sesion}` : 'Sesión de caja'}
+          title="Sesión de caja"
           subtitle={
             sesionDetalle
               ? `${formatearFechaHora(

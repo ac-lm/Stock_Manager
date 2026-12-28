@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import Modal from '../components/Modal'
 import { auditoriaService } from '../services/auditoriaService'
+import { usuariosService } from '../services/usuariosService'
 
 const TAMANIO_PAGINA = 20
+const TAMANO_LISTA_USUARIOS = 1000
 
 const ACCIONES = [
   { value: 'ALTA', label: 'Alta' },
@@ -65,6 +67,9 @@ const ACCIONES_MANUALES = ACCIONES.filter((accion) => CONFIG_ACCION[accion.value
 const ACCIONES_AUTOMATICAS = ['ALTA', 'MODIFICACION', 'BAJA', 'LOGIN']
 
 const etiquetaAccion = (accion) => ACCIONES.find((item) => item.value === accion)?.label ?? accion
+
+const etiquetaUsuario = (usuario) =>
+  `${usuario.nombre} (${usuario.rol}${usuario.activo ? '' : ', inactivo'})`
 
 const FILTROS_VACIOS = {
   id_usuario: '',
@@ -206,6 +211,7 @@ function EditorCambios({ titulo, ayuda, filas, onChange, onAgregar, onQuitar }) 
 function AuditoriaPage() {
   const [filtros, setFiltros] = useState(FILTROS_VACIOS)
   const [filtrosAplicados, setFiltrosAplicados] = useState(FILTROS_VACIOS)
+  const [usuarios, setUsuarios] = useState([])
   const [registros, setRegistros] = useState([])
   const [pagina, setPagina] = useState(0)
   const [totalPaginas, setTotalPaginas] = useState(0)
@@ -220,6 +226,27 @@ function AuditoriaPage() {
   const [form, setForm] = useState(crearFormVacio)
   const [guardando, setGuardando] = useState(false)
   const [errorForm, setErrorForm] = useState(null)
+
+  useEffect(() => {
+    let cancelado = false
+
+    usuariosService
+      .listar({ size: TAMANO_LISTA_USUARIOS, incluirInactivos: true })
+      .then((data) => {
+        if (cancelado) return
+        const ordenados = [...(data.content ?? [])].sort((a, b) =>
+          a.nombre.localeCompare(b.nombre, 'es'),
+        )
+        setUsuarios(ordenados)
+      })
+      .catch(() => {
+        // Si falla la carga, el filtro de usuario queda solo con la opción "Todos".
+      })
+
+    return () => {
+      cancelado = true
+    }
+  }, [])
 
   useEffect(() => {
     let cancelado = false
@@ -427,14 +454,18 @@ function AuditoriaPage() {
             </select>
           </label>
           <label className="toolbar-campo">
-            <span>Usuario (id)</span>
-            <input
-              type="number"
-              min="1"
-              placeholder="Ej. 3"
+            <span>Usuario</span>
+            <select
               value={filtros.id_usuario}
               onChange={cambiarFiltro('id_usuario')}
-            />
+            >
+              <option value="">Todos</option>
+              {usuarios.map((usuario) => (
+                <option key={usuario.id_usuario} value={usuario.id_usuario}>
+                  {etiquetaUsuario(usuario)}
+                </option>
+              ))}
+            </select>
           </label>
         </div>
 
@@ -486,14 +517,13 @@ function AuditoriaPage() {
 
       <div className="card">
         <div className="table-wrapper">
-          <table className="table">
+          <table className="table table-cards">
             <thead>
               <tr>
                 <th>Fecha y hora</th>
                 <th>Usuario</th>
                 <th>Acción</th>
                 <th>Tabla</th>
-                <th>Id registro</th>
                 <th>Cambios</th>
                 <th>Detalle</th>
                 <th className="table-actions">Acciones</th>
@@ -502,23 +532,22 @@ function AuditoriaPage() {
             <tbody>
               {!cargando && registros.length === 0 && (
                 <tr>
-                  <td colSpan="8" className="empty-state">
+                  <td colSpan="7" className="empty-state">
                     No se encontraron registros de auditoría.
                   </td>
                 </tr>
               )}
               {registros.map((registro) => (
                 <tr key={registro.id_auditoria}>
-                  <td>{fechaLegible(registro.fecha_hora)}</td>
-                  <td>{registro.usuario ?? '—'}</td>
-                  <td>
+                  <td data-label="Fecha y hora">{fechaLegible(registro.fecha_hora)}</td>
+                  <td data-label="Usuario">{registro.usuario ?? '—'}</td>
+                  <td data-label="Acción">
                     <span className="badge">{etiquetaAccion(registro.accion)}</span>
                   </td>
-                  <td>{registro.tabla ?? '—'}</td>
-                  <td>{registro.id_registro ?? '—'}</td>
-                  <td>{registro.cambios ? resumenCambios(registro.cambios) : '—'}</td>
-                  <td>{registro.detalle ?? '—'}</td>
-                  <td className="table-actions">
+                  <td data-label="Tabla">{registro.tabla ?? '—'}</td>
+                  <td data-label="Cambios">{registro.cambios ? resumenCambios(registro.cambios) : '—'}</td>
+                  <td data-label="Detalle">{registro.detalle ?? '—'}</td>
+                  <td className="table-actions" data-label="Acciones">
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"
@@ -560,25 +589,20 @@ function AuditoriaPage() {
       {modal === 'detalle' && (
         <Modal
           title="Detalle de la auditoría"
-          subtitle={`Registro ${seleccionado.id_auditoria} · ${fechaLegible(seleccionado.fecha_hora)}`}
+          subtitle={fechaLegible(seleccionado.fecha_hora)}
           onClose={cerrarModal}
         >
           <dl className="detalle-lista">
             <dt>Acción</dt>
             <dd>{etiquetaAccion(seleccionado.accion)}</dd>
             <dt>Usuario</dt>
-            <dd>
-              {seleccionado.usuario ?? '—'}
-              {seleccionado.id_usuario ? ` (id ${seleccionado.id_usuario})` : ''}
-            </dd>
+            <dd>{seleccionado.usuario ?? '—'}</dd>
             <dt>Tabla</dt>
             <dd>{seleccionado.tabla ?? '—'}</dd>
-            <dt>Id registro</dt>
-            <dd>{seleccionado.id_registro ?? '—'}</dd>
             {seleccionado.id_auditoria_corregida && (
               <>
                 <dt>Corrige a</dt>
-                <dd>Registro #{seleccionado.id_auditoria_corregida}</dd>
+                <dd>Corrige un registro anterior</dd>
               </>
             )}
             <dt>Origen</dt>
@@ -702,7 +726,7 @@ function AuditoriaPage() {
       {modal === 'corregir' && (
         <Modal
           title="Corregir registro"
-          subtitle={`Registro #${corregido?.id_auditoria} · el original se conserva`}
+          subtitle="El registro original se conserva."
           onClose={cerrarModal}
         >
           {errorForm && <div className="banner banner-error">{errorForm}</div>}

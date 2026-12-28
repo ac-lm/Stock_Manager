@@ -65,7 +65,7 @@ public record ReporteCierresCajaDTO(
         partes.add("Estado: " + etiquetaEstado(estado));
         partes.add("Medio de pago: " + etiquetaMedio(medio_pago));
         if (id_usuario_cierre != null) {
-            partes.add("Usuario que cerró: " + id_usuario_cierre);
+            partes.add("Usuario que cerró: filtrado");
         }
         return String.join("; ", partes);
     }
@@ -73,7 +73,6 @@ public record ReporteCierresCajaDTO(
     @Override
     public List<ColumnaExportable> columnas() {
         List<ColumnaExportable> columnas = new ArrayList<>();
-        columnas.add(new ColumnaExportable("Sesión", TipoDatoExportable.TEXTO));
         columnas.add(new ColumnaExportable("Apertura", TipoDatoExportable.TEXTO));
         columnas.add(new ColumnaExportable("Cierre", TipoDatoExportable.TEXTO));
         columnas.add(new ColumnaExportable("Abrió", TipoDatoExportable.TEXTO));
@@ -97,7 +96,6 @@ public record ReporteCierresCajaDTO(
         return filas.stream()
                 .map(fila -> {
                     List<Object> valores = new ArrayList<>();
-                    valores.add(String.valueOf(fila.id_sesion()));
                     valores.add(formatear(fila.fechaApertura(), fila.horaApertura()));
                     valores.add(formatear(fila.fechaCierre(), fila.horaCierre()));
                     valores.add(fila.abrio());
@@ -116,7 +114,7 @@ public record ReporteCierresCajaDTO(
     public List<Object> totalesExportables() {
         List<Object> valores = new ArrayList<>();
         valores.add("Totales");
-        for (int i = 1; i < 5; i++) {
+        for (int i = 1; i < 4; i++) {
             valores.add("");
         }
         // "Monto inicial" es una columna decimal: no puede llevar texto vacío.

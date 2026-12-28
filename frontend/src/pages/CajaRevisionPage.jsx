@@ -110,7 +110,7 @@ function CajaRevisionPage() {
       await cajaService.revisar(detalle.sesion.id_sesion, {
         observacion: observacion.trim(),
       })
-      setMensaje(`Sesión #${detalle.sesion.id_sesion} revisada y cerrada.`)
+      setMensaje('Sesión revisada y cerrada.')
       setModal(null)
       setRecarga((n) => n + 1)
     } catch (err) {
@@ -152,10 +152,9 @@ function CajaRevisionPage() {
 
       <div className="card">
         <div className="table-wrapper">
-          <table className="table">
+          <table className="table table-cards">
             <thead>
               <tr>
-                <th>Sesión</th>
                 <th>Cierre</th>
                 <th>Abrió</th>
                 <th>Cerró</th>
@@ -169,36 +168,35 @@ function CajaRevisionPage() {
             <tbody>
               {!cargando && sesiones.length === 0 && (
                 <tr>
-                  <td colSpan="9" className="empty-state">
+                  <td colSpan="8" className="empty-state">
                     No hay sesiones pendientes de revisión.
                   </td>
                 </tr>
               )}
               {sesiones.map((sesion) => (
                 <tr key={sesion.id_sesion}>
-                  <td className="mono">#{sesion.id_sesion}</td>
-                  <td>{formatearFechaHora(sesion.fechaCierre, sesion.horaCierre)}</td>
-                  <td>{sesion.usuarioApertura}</td>
-                  <td>{sesion.usuarioCierre ?? '—'}</td>
-                  <td className="mono">{formatearMonto(sesion.totales.totalEsperado)}</td>
-                  <td className="mono">
+                  <td data-label="Cierre">{formatearFechaHora(sesion.fechaCierre, sesion.horaCierre)}</td>
+                  <td data-label="Abrió">{sesion.usuarioApertura}</td>
+                  <td data-label="Cerró">{sesion.usuarioCierre ?? '—'}</td>
+                  <td className="mono" data-label="Esperado">{formatearMonto(sesion.totales.totalEsperado)}</td>
+                  <td className="mono" data-label="Declarado">
                     {sesion.totales.totalDeclarado != null
                       ? formatearMonto(sesion.totales.totalDeclarado)
                       : '—'}
                   </td>
-                  <td className={claseDiferencia(sesion.totales.diferencia)}>
+                  <td className={claseDiferencia(sesion.totales.diferencia)} data-label="Diferencia">
                     {sesion.totales.diferencia != null
                       ? diferenciaConSigno(sesion.totales.diferencia)
                       : '—'}
                   </td>
-                  <td>
+                  <td data-label="Estado">
                     <span className={claseEstado(sesion.estado)}>
                       {sesion.estado === 'PENDIENTE_REVISION'
                         ? 'Pendiente de revisión'
                         : sesion.estado}
                     </span>
                   </td>
-                  <td className="table-actions">
+                  <td className="table-actions" data-label="Acciones">
                     <button
                       type="button"
                       className="btn btn-primary btn-sm"
@@ -239,7 +237,7 @@ function CajaRevisionPage() {
 
       {modal === 'revision' && (
         <Modal
-          title={sesionDetalle ? `Revisar sesión #${sesionDetalle.id_sesion}` : 'Revisar sesión'}
+          title="Revisar sesión"
           subtitle="Los montos declarados no se modifican en esta instancia."
           onClose={cerrarModal}
         >

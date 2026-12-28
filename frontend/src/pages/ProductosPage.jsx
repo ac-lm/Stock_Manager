@@ -274,10 +274,9 @@ function ProductosPage() {
 
       <div className="card">
         <div className="table-wrapper">
-          <table className="table">
+          <table className="table table-cards">
             <thead>
               <tr>
-                <th>ID</th>
                 <th>Nombre</th>
                 <th>Categoría</th>
                 <th>Precio</th>
@@ -288,19 +287,18 @@ function ProductosPage() {
             <tbody>
               {!cargando && productos.length === 0 && (
                 <tr>
-                  <td colSpan="6" className="empty-state">
+                  <td colSpan="5" className="empty-state">
                     No hay productos cargados todavía.
                   </td>
                 </tr>
               )}
               {productos.map((producto) => (
                 <tr key={producto.id_producto}>
-                  <td className="mono">{producto.id_producto}</td>
-                  <td>{producto.nombre}</td>
-                  <td>{producto.categoria}</td>
-                  <td>{formatoNumero(producto.precio)}</td>
-                  <td>{formatoNumero(producto.stockActual, 3)}</td>
-                  <td className="table-actions">
+                  <td data-label="Nombre">{producto.nombre}</td>
+                  <td data-label="Categoría">{producto.categoria}</td>
+                  <td data-label="Precio">{formatoNumero(producto.precio)}</td>
+                  <td data-label="Stock actual">{formatoNumero(producto.stockActual, 3)}</td>
+                  <td className="table-actions" data-label="Acciones">
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"
@@ -335,7 +333,7 @@ function ProductosPage() {
         <Modal
           title={editando ? 'Editar producto' : 'Nuevo producto'}
           subtitle={
-            editando ? `ID ${editando.id_producto}` : 'Completá los datos del producto.'
+            editando ? 'Modificá los datos del producto.' : 'Completá los datos del producto.'
           }
           onClose={() => setModalProducto(false)}
         >
@@ -415,7 +413,7 @@ function ProductosPage() {
           {errorAsignacion && <div className="banner banner-error">{errorAsignacion}</div>}
 
           <div className="table-wrapper">
-            <table className="table table-compact">
+            <table className="table table-compact table-cards">
               <thead>
                 <tr>
                   <th>Insumo</th>
@@ -434,10 +432,10 @@ function ProductosPage() {
                 )}
                 {asignaciones.map((asignacion) => (
                   <tr key={asignacion.id_producto_insumo}>
-                    <td>{asignacion.nombreInsumo}</td>
-                    <td>{formatoNumero(asignacion.cantNecesaria, 3)}</td>
-                    <td>{asignacion.unidadMedida}</td>
-                    <td className="table-actions">
+                    <td data-label="Insumo">{asignacion.nombreInsumo}</td>
+                    <td data-label="Cantidad necesaria">{formatoNumero(asignacion.cantNecesaria, 3)}</td>
+                    <td data-label="Unidad">{asignacion.unidadMedida}</td>
+                    <td className="table-actions" data-label="Acciones">
                       <button
                         type="button"
                         className="btn btn-secondary btn-sm"

@@ -11,7 +11,8 @@ import {
 } from 'recharts'
 import { productosService } from '../services/catalogoService'
 import { reportesService } from '../services/reportesService'
-import { formatoNumero } from '../utils/format'
+import { useEsPantallaChica } from '../hooks/useEsPantallaChica'
+import { formatoNumero, recortarTexto } from '../utils/format'
 
 // Las ventas se guardan con fecha de calendario; la zona define qué día es "hoy" en el taller.
 const ZONA_TALLER = 'America/Argentina/Buenos_Aires'
@@ -62,6 +63,7 @@ function descargarArchivo(blob, nombreArchivo) {
 }
 
 function ReporteVentasPorProductoPage() {
+  const esPantallaChica = useEsPantallaChica()
   const [filtros, setFiltros] = useState(filtrosIniciales)
   const [filtrosAplicados, setFiltrosAplicados] = useState(filtrosIniciales)
   const [productos, setProductos] = useState([])
@@ -268,7 +270,13 @@ function ReporteVentasPorProductoPage() {
                     tickFormatter={(valor) => formatoNumero(valor, 0)}
                     tick={{ fontSize: 11 }}
                   />
-                  <YAxis type="category" dataKey="producto" width={170} tick={{ fontSize: 11 }} />
+                  <YAxis
+                    type="category"
+                    dataKey="producto"
+                    width={esPantallaChica ? 96 : 170}
+                    tick={{ fontSize: esPantallaChica ? 10 : 11 }}
+                    tickFormatter={(valor) => recortarTexto(valor, esPantallaChica ? 14 : 28)}
+                  />
                   <Tooltip formatter={(valor) => `$ ${formatoNumero(valor)}`} />
                   <Legend />
                   <Bar dataKey="totalVendido" name="Total vendido" fill="#2563eb" />

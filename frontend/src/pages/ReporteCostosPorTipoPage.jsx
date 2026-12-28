@@ -247,7 +247,7 @@ function ReporteCostosPorTipoPage() {
               <ResponsiveContainer width="100%" height={Math.max(260, tipos.length * 60 + 120)}>
                 <LineChart data={grafico} margin={{ top: 8, right: 24, bottom: 8, left: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="etiqueta" tick={{ fontSize: 11 }} />
+                  <XAxis dataKey="etiqueta" tick={{ fontSize: 11 }} minTickGap={24} />
                   <YAxis
                     tickFormatter={(valor) => formatoNumero(valor, 0)}
                     tick={{ fontSize: 11 }}

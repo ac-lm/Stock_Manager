@@ -280,7 +280,7 @@ function ReporteComparacionEstacionalPage() {
             <ResponsiveContainer width="100%" height={300}>
               <LineChart data={datosGrafico} margin={{ top: 16, right: 16, bottom: 8, left: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="etiqueta" tick={{ fontSize: 11 }} />
+                <XAxis dataKey="etiqueta" tick={{ fontSize: 11 }} minTickGap={12} />
                 <YAxis
                   tickFormatter={(valor) => formatoNumero(valor, 0)}
                   tick={{ fontSize: 11 }}

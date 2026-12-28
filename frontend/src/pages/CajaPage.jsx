@@ -389,7 +389,6 @@ function CajaPage() {
         <>
           <div className="caja-estado-sesion">
             <span className={claseEstado(sesion.estado)}>{etiquetaEstado(sesion.estado)}</span>
-            <span className="mono">Sesión #{sesion.id_sesion}</span>
             <span>
               Monto inicial: <strong>{formatearMonto(sesion.montoInicial)}</strong>
             </span>
@@ -421,9 +420,7 @@ function CajaPage() {
       {modal === 'egreso' && sesion && (
         <Modal
           title="Registrar egreso"
-          subtitle={`Sesión #${sesion.id_sesion} · efectivo esperado ${formatearMonto(
-            totales?.esperadoEfectivo,
-          )}`}
+          subtitle={`Efectivo esperado: ${formatearMonto(totales?.esperadoEfectivo)}`}
           onClose={cerrarModal}
         >
           {errorForm && <div className="banner banner-error">{errorForm}</div>}
@@ -515,7 +512,7 @@ function CajaPage() {
       {modal === 'cierre' && sesion && (
         <Modal
           title="Cerrar caja"
-          subtitle={`Sesión #${sesion.id_sesion} · después del cierre no se pueden registrar más movimientos`}
+          subtitle="Después del cierre no se pueden registrar más movimientos."
           onClose={cerrarModal}
         >
           {errorForm && <div className="banner banner-error">{errorForm}</div>}

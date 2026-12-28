@@ -11,7 +11,8 @@ import {
 } from 'recharts'
 import { productosService } from '../services/catalogoService'
 import { reportesService } from '../services/reportesService'
-import { formatoNumero } from '../utils/format'
+import { useEsPantallaChica } from '../hooks/useEsPantallaChica'
+import { formatoNumero, recortarTexto } from '../utils/format'
 
 const FORMATOS_EXPORTACION = [
   { formato: 'xlsx', etiqueta: 'Excel' },
@@ -48,6 +49,7 @@ function datosGrafico(filas) {
 }
 
 function ReporteStockActualPage() {
+  const esPantallaChica = useEsPantallaChica()
   const [filtros, setFiltros] = useState(filtrosIniciales)
   const [filtrosAplicados, setFiltrosAplicados] = useState(filtrosIniciales)
   const [categorias, setCategorias] = useState([])
@@ -231,7 +233,13 @@ function ReporteStockActualPage() {
                     tickFormatter={(valor) => formatoNumero(valor, 0)}
                     tick={{ fontSize: 11 }}
                   />
-                  <YAxis type="category" dataKey="etiqueta" width={150} tick={{ fontSize: 11 }} />
+                  <YAxis
+                    type="category"
+                    dataKey="etiqueta"
+                    width={esPantallaChica ? 96 : 150}
+                    tick={{ fontSize: esPantallaChica ? 10 : 11 }}
+                    tickFormatter={(valor) => recortarTexto(valor, esPantallaChica ? 14 : 26)}
+                  />
                   <Tooltip formatter={(valor) => formatoNumero(valor, 3)} />
                   <Legend />
                   <Bar dataKey="stockActual" name="Stock actual" fill="#dc2626" />

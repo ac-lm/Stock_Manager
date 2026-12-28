@@ -182,10 +182,9 @@ function StockPage({ entidad }) {
 
       <div className="card">
         <div className="table-wrapper">
-          <table className="table">
+          <table className="table table-cards">
             <thead>
               <tr>
-                <th>ID</th>
                 <th>Nombre</th>
                 {entidad === 'insumo' && <th>Unidad</th>}
                 {entidad === 'producto' && <th>Categoría</th>}
@@ -198,23 +197,22 @@ function StockPage({ entidad }) {
             <tbody>
               {!cargando && itemsFiltrados.length === 0 && (
                 <tr>
-                  <td colSpan={entidad === 'insumo' ? 8 : 5} className="empty-state">
+                  <td colSpan={entidad === 'insumo' ? 6 : 4} className="empty-state">
                     No hay {entidad === 'insumo' ? 'insumos' : 'productos'} para mostrar.
                   </td>
                 </tr>
               )}
               {itemsFiltrados.map((item) => (
                 <tr key={item[config.idKey]}>
-                  <td className="mono">{item[config.idKey]}</td>
-                  <td>{item.nombre}</td>
-                  {entidad === 'insumo' && <td>{item.unidadMedida}</td>}
-                  {entidad === 'producto' && <td>{item.categoria}</td>}
-                  <td className="mono">{formatoNumero(item.stockActual, 3)}</td>
+                  <td data-label="Nombre">{item.nombre}</td>
+                  {entidad === 'insumo' && <td data-label="Unidad">{item.unidadMedida}</td>}
+                  {entidad === 'producto' && <td data-label="Categoría">{item.categoria}</td>}
+                  <td className="mono" data-label="Saldo">{formatoNumero(item.stockActual, 3)}</td>
                   {entidad === 'insumo' && (
-                    <td className="mono">{formatoNumero(item.stockMinimo, 0)}</td>
+                    <td className="mono" data-label="Mínimo">{formatoNumero(item.stockMinimo, 0)}</td>
                   )}
                   {entidad === 'insumo' && (
-                    <td>
+                    <td data-label="Estado">
                       <span
                         className={
                           item.stockBajoMinimo ? 'badge badge-pendiente' : 'badge badge-activo'
@@ -224,7 +222,7 @@ function StockPage({ entidad }) {
                       </span>
                     </td>
                   )}
-                  <td className="table-actions">
+                  <td className="table-actions" data-label="Acciones">
                     <button
                       type="button"
                       className="btn btn-primary btn-sm"

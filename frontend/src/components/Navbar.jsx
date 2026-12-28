@@ -142,19 +142,26 @@ function Navbar() {
   // Solo un grupo abierto a la vez. Se guarda la ruta en que se abrió: al navegar,
   // esa combinación deja de coincidir y el submenú se cierra solo.
   const [grupoAbierto, setGrupoAbierto] = useState(null)
+  // El menú móvil también se ata a la ruta: al navegar se cierra solo.
+  const [menuAbiertoRuta, setMenuAbiertoRuta] = useState(null)
   const navRef = useRef(null)
   const hayGrupoAbierto = grupoAbierto !== null && grupoAbierto.ruta === location.pathname
+  const menuAbierto = menuAbiertoRuta === location.pathname
 
   useEffect(() => {
-    if (!hayGrupoAbierto) return undefined
+    if (!hayGrupoAbierto && !menuAbierto) return undefined
 
     const cerrarAlClickearFuera = (event) => {
       if (navRef.current && !navRef.current.contains(event.target)) {
         setGrupoAbierto(null)
+        setMenuAbiertoRuta(null)
       }
     }
     const cerrarConEscape = (event) => {
-      if (event.key === 'Escape') setGrupoAbierto(null)
+      if (event.key === 'Escape') {
+        setGrupoAbierto(null)
+        setMenuAbiertoRuta(null)
+      }
     }
 
     document.addEventListener('mousedown', cerrarAlClickearFuera)
@@ -163,12 +170,22 @@ function Navbar() {
       document.removeEventListener('mousedown', cerrarAlClickearFuera)
       document.removeEventListener('keydown', cerrarConEscape)
     }
-  }, [hayGrupoAbierto])
+  }, [hayGrupoAbierto, menuAbierto])
 
   if (!usuario) return null
 
   const esAdmin = usuario.rol === 'ADMINISTRADOR'
-  const cerrar = () => setGrupoAbierto(null)
+  const cerrar = () => {
+    setGrupoAbierto(null)
+    setMenuAbiertoRuta(null)
+  }
+
+  const alternarMenu = () => {
+    setGrupoAbierto(null)
+    setMenuAbiertoRuta((actual) =>
+      actual === location.pathname ? null : location.pathname,
+    )
+  }
 
   const cerrarSesion = async () => {
     setSaliendo(true)
@@ -181,63 +198,91 @@ function Navbar() {
   }
 
   return (
-    <header className="app-nav">
+    <header className="app-nav" ref={navRef}>
       <div className="app-brand">Stock Manager</div>
-      <nav className="app-links" ref={navRef}>
-        {MENUS.map((menu) => {
-          if (menu.soloAdmin && !esAdmin) return null
+      <button
+        type="button"
+        className="nav-toggle"
+        onClick={alternarMenu}
+        aria-expanded={menuAbierto}
+        aria-controls="menu-principal"
+        aria-label={menuAbierto ? 'Cerrar menú' : 'Abrir menú'}
+      >
+        <span className="nav-toggle-icon" aria-hidden="true">
+          {menuAbierto ? '✕' : '☰'}
+        </span>
+        <span>Menú</span>
+      </button>
+      <div
+        id="menu-principal"
+        className={`nav-panel${menuAbierto ? ' nav-panel-abierto' : ''}`}
+      >
+        <nav className="app-links" aria-label="Navegación principal">
+          {MENUS.map((menu) => {
+            if (menu.soloAdmin && !esAdmin) return null
 
-          if (menu.to) {
+            if (menu.to) {
+              return (
+                <NavLink
+                  key={menu.id}
+                  to={menu.to}
+                  className={clasesEnlace}
+                  onClick={cerrar}
+                >
+                  {menu.label}
+                </NavLink>
+              )
+            }
+
+            const items = itemsVisibles(menu, esAdmin)
+            if (items.length === 0) return null
+
+            if (items.length === 1) {
+              return (
+                <NavLink
+                  key={menu.id}
+                  to={items[0].to}
+                  className={clasesEnlace}
+                  onClick={cerrar}
+                >
+                  {items[0].label}
+                </NavLink>
+              )
+            }
+
             return (
-              <NavLink key={menu.id} to={menu.to} className={clasesEnlace}>
-                {menu.label}
-              </NavLink>
+              <GrupoDesplegable
+                key={menu.id}
+                menu={menu}
+                items={items}
+                pathname={location.pathname}
+                abierto={hayGrupoAbierto && grupoAbierto.id === menu.id}
+                onToggle={() =>
+                  setGrupoAbierto((actual) =>
+                    actual?.id === menu.id && actual.ruta === location.pathname
+                      ? null
+                      : { id: menu.id, ruta: location.pathname })
+                }
+                onNavigate={cerrar}
+              />
             )
-          }
-
-          const items = itemsVisibles(menu, esAdmin)
-          if (items.length === 0) return null
-
-          if (items.length === 1) {
-            return (
-              <NavLink key={menu.id} to={items[0].to} className={clasesEnlace}>
-                {items[0].label}
-              </NavLink>
-            )
-          }
-
-          return (
-            <GrupoDesplegable
-              key={menu.id}
-              menu={menu}
-              items={items}
-              pathname={location.pathname}
-              abierto={hayGrupoAbierto && grupoAbierto.id === menu.id}
-              onToggle={() =>
-                setGrupoAbierto((actual) =>
-                  actual?.id === menu.id && actual.ruta === location.pathname
-                    ? null
-                    : { id: menu.id, ruta: location.pathname })
-              }
-              onNavigate={cerrar}
-            />
-          )
-        })}
-      </nav>
-      <div className="app-session">
-        <div className="app-user">
-          <span className="app-user-name">{usuario.nombre}</span>
-          <span className="app-user-role">{ROLES[usuario.rol] ?? usuario.rol}</span>
+          })}
+        </nav>
+        <div className="app-session">
+          <div className="app-user">
+            <span className="app-user-name">{usuario.nombre}</span>
+            <span className="app-user-role">{ROLES[usuario.rol] ?? usuario.rol}</span>
+          </div>
+          <ThemeToggle />
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={cerrarSesion}
+            disabled={saliendo}
+          >
+            {saliendo ? 'Saliendo...' : 'Cerrar sesión'}
+          </button>
         </div>
-        <ThemeToggle />
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          onClick={cerrarSesion}
-          disabled={saliendo}
-        >
-          {saliendo ? 'Saliendo...' : 'Cerrar sesión'}
-        </button>
       </div>
     </header>
   )

@@ -303,10 +303,10 @@ function IncidenciasPage() {
     try {
       if (modal === 'editar') {
         await incidenciasService.actualizar(seleccionada.id_incidencia, payload)
-        setMensaje(`Incidencia #${seleccionada.id_incidencia} actualizada.`)
+        setMensaje('Incidencia actualizada.')
       } else {
-        const creada = await incidenciasService.crear(payload)
-        setMensaje(`Incidencia #${creada.id_incidencia} registrada como abierta.`)
+        await incidenciasService.crear(payload)
+        setMensaje('Incidencia registrada como abierta.')
       }
       setModal(null)
       setRecarga((n) => n + 1)
@@ -340,9 +340,9 @@ function IncidenciasPage() {
 
     setGuardando(true)
     try {
-      const cerrada = await incidenciasService.resolver(seleccionada.id_incidencia, texto)
+      await incidenciasService.resolver(seleccionada.id_incidencia, texto)
       setMensaje(
-        `Incidencia #${cerrada.id_incidencia} cerrada; se descontó el stock de los artículos afectados.`,
+        'Incidencia cerrada; se descontó el stock de los artículos afectados.',
       )
       setModal(null)
       setRecarga((n) => n + 1)
@@ -359,13 +359,13 @@ function IncidenciasPage() {
   }
 
   const eliminar = async (incidencia) => {
-    if (!window.confirm(`¿Eliminar la incidencia #${incidencia.id_incidencia}?`)) return
+    if (!window.confirm('¿Eliminar la incidencia?')) return
 
     setError(null)
     setMensaje(null)
     try {
       await incidenciasService.eliminar(incidencia.id_incidencia)
-      setMensaje(`Incidencia #${incidencia.id_incidencia} eliminada.`)
+      setMensaje('Incidencia eliminada.')
       setModal(null)
       setRecarga((n) => n + 1)
     } catch (err) {
@@ -446,14 +446,14 @@ function IncidenciasPage() {
         seleccionada.id_producto != null
           ? {
               tipo: 'producto',
-              nombre: seleccionada.producto ?? `Producto #${seleccionada.id_producto}`,
+              nombre: seleccionada.producto ?? 'Producto',
               saldo: saldoProductoDe(seleccionada.id_producto),
             }
           : null,
         seleccionada.id_insumo != null
           ? {
               tipo: 'insumo',
-              nombre: seleccionada.insumo ?? `Insumo #${seleccionada.id_insumo}`,
+              nombre: seleccionada.insumo ?? 'Insumo',
               saldo: saldoInsumoDe(seleccionada.id_insumo),
             }
           : null,
@@ -550,10 +550,9 @@ function IncidenciasPage() {
 
       <div className="card">
         <div className="table-wrapper">
-          <table className="table">
+          <table className="table table-cards">
             <thead>
               <tr>
-                <th>ID</th>
                 <th>Fecha</th>
                 <th>Tipo</th>
                 <th>Artículo afectado</th>
@@ -566,21 +565,20 @@ function IncidenciasPage() {
             <tbody>
               {!cargando && incidencias.length === 0 && (
                 <tr>
-                  <td colSpan="8" className="empty-state">
+                  <td colSpan="7" className="empty-state">
                     No se encontraron incidencias.
                   </td>
                 </tr>
               )}
               {incidencias.map((incidencia) => (
                 <tr key={incidencia.id_incidencia}>
-                  <td className="mono">#{incidencia.id_incidencia}</td>
-                  <td className="mono">{formatearFechaHora(incidencia.fecha)}</td>
-                  <td>{incidencia.tipoIncidencia ?? '—'}</td>
-                  <td>
+                  <td className="mono" data-label="Fecha">{formatearFechaHora(incidencia.fecha)}</td>
+                  <td data-label="Tipo">{incidencia.tipoIncidencia ?? '—'}</td>
+                  <td data-label="Artículo afectado">
                     {[incidencia.producto, incidencia.insumo].filter(Boolean).join(' + ') || '—'}
                   </td>
-                  <td className="mono">{formatoCantidad(incidencia.cantidadAfectada)}</td>
-                  <td>
+                  <td className="mono" data-label="Cantidad">{formatoCantidad(incidencia.cantidadAfectada)}</td>
+                  <td data-label="Estado">
                     <span
                       className={
                         incidencia.estado === 'ABIERTA'
@@ -591,8 +589,8 @@ function IncidenciasPage() {
                       {etiquetaEstado(incidencia.estado)}
                     </span>
                   </td>
-                  <td>{incidencia.usuario ?? '—'}</td>
-                  <td className="table-actions">
+                  <td data-label="Usuario">{incidencia.usuario ?? '—'}</td>
+                  <td className="table-actions" data-label="Acciones">
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"
@@ -665,7 +663,7 @@ function IncidenciasPage() {
 
           <div className="card">
             <div className="table-wrapper">
-              <table className="table table-compact">
+              <table className="table table-compact table-cards">
                 <thead>
                   <tr>
                     <th>Nombre</th>
@@ -683,13 +681,13 @@ function IncidenciasPage() {
                   )}
                   {tipos.map((tipo) => (
                     <tr key={tipo.id_tipo_incidencia} className={tipo.activo ? '' : 'fila-inactiva'}>
-                      <td>{tipo.nombre}</td>
-                      <td>
+                      <td data-label="Nombre">{tipo.nombre}</td>
+                      <td data-label="Estado">
                         <span className={tipo.activo ? 'badge badge-activo' : 'badge badge-inactivo'}>
                           {tipo.activo ? 'Activo' : 'Inactivo'}
                         </span>
                       </td>
-                      <td className="table-actions">
+                      <td className="table-actions" data-label="Acciones">
                         <button
                           type="button"
                           className="btn btn-secondary btn-sm"
@@ -716,7 +714,7 @@ function IncidenciasPage() {
 
       {(modal === 'crear' || modal === 'editar') && (
         <Modal
-          title={modal === 'crear' ? 'Nueva incidencia' : `Editar incidencia #${seleccionada.id_incidencia}`}
+          title={modal === 'crear' ? 'Nueva incidencia' : 'Editar incidencia'}
           subtitle="El usuario de alta se toma de la sesión. El stock se descuenta recién al resolver."
           onClose={cerrarModal}
         >
@@ -848,7 +846,7 @@ function IncidenciasPage() {
 
       {modal === 'detalle' && seleccionada && (
         <Modal
-          title={`Incidencia #${seleccionada.id_incidencia}`}
+          title="Detalle de la incidencia"
           subtitle={seleccionada.tipoIncidencia ?? undefined}
           onClose={cerrarModal}
         >
@@ -946,7 +944,7 @@ function IncidenciasPage() {
       {modal === 'resolver' && seleccionada && (
         <Modal
           title="Resolver incidencia"
-          subtitle={`Incidencia #${seleccionada.id_incidencia} · ${seleccionada.tipoIncidencia ?? ''}`}
+          subtitle={seleccionada.tipoIncidencia ?? undefined}
           onClose={cerrarModal}
         >
           <form className="form" onSubmit={resolver} noValidate>
@@ -1026,7 +1024,7 @@ function IncidenciasPage() {
       {(modal === 'tipo-crear' || modal === 'tipo-editar') && (
         <Modal
           title={modal === 'tipo-crear' ? 'Nuevo tipo de incidencia' : 'Editar tipo de incidencia'}
-          subtitle={modal === 'tipo-editar' ? `ID ${tipoSeleccionado.id_tipo_incidencia}` : undefined}
+          subtitle={modal === 'tipo-editar' ? 'Solo el nombre es editable.' : undefined}
           onClose={cerrarModal}
         >
           {errorForm && <div className="banner banner-error">{errorForm}</div>}

@@ -12,7 +12,8 @@ import {
 import { insumosService, productosService } from '../services/catalogoService'
 import { proveedoresService } from '../services/proveedoresService'
 import { reportesService } from '../services/reportesService'
-import { formatoNumero } from '../utils/format'
+import { useEsPantallaChica } from '../hooks/useEsPantallaChica'
+import { formatoNumero, recortarTexto } from '../utils/format'
 
 // Las fechas se eligen como fechas de calendario: el backend las aplica sin convertir zonas.
 const ZONA_TALLER = 'America/Argentina/Buenos_Aires'
@@ -101,6 +102,7 @@ function datosGrafico(filas) {
 }
 
 function ReporteMovimientosStockPage() {
+  const esPantallaChica = useEsPantallaChica()
   const [filtros, setFiltros] = useState(filtrosIniciales)
   const [filtrosAplicados, setFiltrosAplicados] = useState(() =>
     aFiltrosApi(filtrosIniciales()),
@@ -344,9 +346,9 @@ function ReporteMovimientosStockPage() {
       </form>
 
       <p className="aviso">
-        Las salidas por venta son las <strong>SALIDA</strong> con <strong>id_venta</strong> (descuentos
-        al confirmar ventas); descarte, ajuste y otras salidas solo cuentan las que no llevan{' '}
-        <strong>id_venta</strong>. Las cantidades se suman solo dentro del mismo artículo y unidad;
+        Las salidas por venta son las <strong>SALIDA</strong> asociadas a una venta (descuentos
+        al confirmar ventas); descarte, ajuste y otras salidas solo cuentan las que no tienen una
+        venta asociada. Las cantidades se suman solo dentro del mismo artículo y unidad;
         los totales informan artículos y movimientos, nunca suman kg con unidades.
       </p>
       {filtros.id_proveedor && (
@@ -397,7 +399,13 @@ function ReporteMovimientosStockPage() {
                     tickFormatter={(valor) => formatoNumero(valor, 0)}
                     tick={{ fontSize: 11 }}
                   />
-                  <YAxis type="category" dataKey="etiqueta" width={160} tick={{ fontSize: 11 }} />
+                  <YAxis
+                    type="category"
+                    dataKey="etiqueta"
+                    width={esPantallaChica ? 96 : 160}
+                    tick={{ fontSize: esPantallaChica ? 10 : 11 }}
+                    tickFormatter={(valor) => recortarTexto(valor, esPantallaChica ? 14 : 26)}
+                  />
                   <Tooltip formatter={(valor) => formatoNumero(valor, 3)} />
                   <Legend />
                   {SERIES.map((serie) => (

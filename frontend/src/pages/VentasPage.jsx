@@ -282,7 +282,7 @@ function VentasPage() {
 
     try {
       const creada = await ventasService.crear(payload)
-      setMensaje(`Venta #${creada.id_venta} confirmada por $${formatoNumero(creada.total)}.`)
+      setMensaje(`Venta confirmada por $${formatoNumero(creada.total)}.`)
       setModal(null)
       setRecarga((n) => n + 1)
     } catch (err) {
@@ -316,7 +316,7 @@ function VentasPage() {
         motivoAnulacion.trim(),
       )
       setSeleccionada((prev) => (prev?.id_venta === anulada.id_venta ? anulada : prev))
-      setMensaje(`Venta #${anulada.id_venta} anulada.`)
+      setMensaje('Venta anulada.')
       setModal(null)
       setRecarga((n) => n + 1)
     } catch (err) {
@@ -394,10 +394,9 @@ function VentasPage() {
 
       <div className="card">
         <div className="table-wrapper">
-          <table className="table">
+          <table className="table table-cards">
             <thead>
               <tr>
-                <th>ID</th>
                 <th>Cliente</th>
                 <th>Fecha</th>
                 <th>Hora</th>
@@ -409,18 +408,17 @@ function VentasPage() {
             <tbody>
               {!cargando && ventas.length === 0 && (
                 <tr>
-                  <td colSpan="7" className="empty-state">
+                  <td colSpan="6" className="empty-state">
                     No se encontraron ventas.
                   </td>
                 </tr>
               )}
               {ventas.map((venta) => (
                 <tr key={venta.id_venta}>
-                  <td className="mono">#{venta.id_venta}</td>
-                  <td>{venta.cliente || `Cliente ${venta.id_cliente}`}</td>
-                  <td>{formatearFecha(venta.fecha)}</td>
-                  <td className="mono">{venta.hora?.slice(0, 5) || '—'}</td>
-                  <td>
+                  <td data-label="Cliente">{venta.cliente || 'Consumidor final'}</td>
+                  <td data-label="Fecha">{formatearFecha(venta.fecha)}</td>
+                  <td className="mono" data-label="Hora">{venta.hora?.slice(0, 5) || '—'}</td>
+                  <td data-label="Estado">
                     <span
                       className={
                         venta.estado === 'CONFIRMADA' ? 'badge badge-activo' : 'badge badge-inactivo'
@@ -429,8 +427,8 @@ function VentasPage() {
                       {etiquetaEstado(venta.estado)}
                     </span>
                   </td>
-                  <td className="mono">${formatoNumero(venta.total)}</td>
-                  <td className="table-actions">
+                  <td className="mono" data-label="Total">${formatoNumero(venta.total)}</td>
+                  <td className="table-actions" data-label="Acciones">
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"
@@ -481,7 +479,7 @@ function VentasPage() {
       {modal === 'crear' && (
         <Modal
           title="Nueva venta"
-          subtitle={`Se confirma al guardar. Caja ${caja?.sesion ? `sesión #${caja.sesion.id_sesion}` : 'sin abrir'}. El precio se toma de la lista del tipo de cliente.`}
+          subtitle={`Se confirma al guardar. Caja ${caja?.sesion ? 'abierta' : 'sin abrir'}. El precio se toma de la lista del tipo de cliente.`}
           onClose={cerrarModal}
         >
           {errorForm && <div className="banner banner-error">{errorForm}</div>}
@@ -524,7 +522,7 @@ function VentasPage() {
             </div>
 
             <div className="table-wrapper">
-              <table className="table table-compact">
+              <table className="table table-compact table-cards">
                 <thead>
                   <tr>
                     <th>Producto</th>
@@ -536,7 +534,7 @@ function VentasPage() {
                 <tbody>
                   {form.detalles.map((detalle, index) => (
                     <tr key={index}>
-                      <td>
+                      <td data-label="Producto">
                         <select
                           required
                           value={detalle.id_producto_fk}
@@ -550,7 +548,7 @@ function VentasPage() {
                           ))}
                         </select>
                       </td>
-                      <td>
+                      <td data-label="Cantidad">
                         <input
                           required
                           type="number"
@@ -561,12 +559,12 @@ function VentasPage() {
                           placeholder="0.000"
                         />
                       </td>
-                      <td className="mono">
+                      <td className="mono" data-label="Subtotal estimado">
                         {productoDe(detalle.id_producto_fk)
                           ? `$${formatoNumero(subtotalEstimado(detalle))}`
                           : '—'}
                       </td>
-                      <td className="table-actions">
+                      <td className="table-actions" data-label="Acciones">
                         <button
                           type="button"
                           className="btn btn-ghost btn-sm"
@@ -601,7 +599,7 @@ function VentasPage() {
             </div>
 
             <div className="table-wrapper">
-              <table className="table table-compact">
+              <table className="table table-compact table-cards">
                 <thead>
                   <tr>
                     <th>Medio</th>
@@ -612,7 +610,7 @@ function VentasPage() {
                 <tbody>
                   {form.pagos.map((pago, index) => (
                     <tr key={index}>
-                      <td>
+                      <td data-label="Medio">
                         <select
                           required
                           value={pago.medioPago}
@@ -625,7 +623,7 @@ function VentasPage() {
                           ))}
                         </select>
                       </td>
-                      <td>
+                      <td data-label="Monto">
                         <input
                           required
                           type="number"
@@ -636,7 +634,7 @@ function VentasPage() {
                           placeholder="0.00"
                         />
                       </td>
-                      <td className="table-actions">
+                      <td className="table-actions" data-label="Acciones">
                         <button
                           type="button"
                           className="btn btn-ghost btn-sm"
@@ -685,8 +683,8 @@ function VentasPage() {
 
       {modal === 'detalle' && (
         <Modal
-          title={seleccionada ? `Venta #${seleccionada.id_venta}` : 'Venta'}
-          subtitle={seleccionada ? `Cliente: ${seleccionada.cliente}` : ''}
+          title="Detalle de venta"
+          subtitle={seleccionada ? `Cliente: ${seleccionada.cliente || 'Consumidor final'}` : ''}
           onClose={cerrarModal}
         >
           {cargandoDetalle || !seleccionada ? (
@@ -707,10 +705,6 @@ function VentasPage() {
                 <div className="field">
                   <span>Hora</span>
                   <span className="mono">{seleccionada.hora?.slice(0, 5) || '—'}</span>
-                </div>
-                <div className="field">
-                  <span>Vendedor</span>
-                  <span className="mono">#{seleccionada.id_vendedor}</span>
                 </div>
                 <div className="field">
                   <span>Vencimiento</span>
@@ -735,7 +729,7 @@ function VentasPage() {
                   <tbody>
                     {seleccionada.detalles?.map((detalle) => (
                       <tr key={detalle.id_detalle_venta}>
-                        <td className="mono">#{detalle.id_producto_fk}</td>
+                        <td>{productoDe(detalle.id_producto_fk)?.nombre ?? '—'}</td>
                         <td className="mono">{formatoCantidad(detalle.cantidad)}</td>
                         <td className="mono">${formatoNumero(detalle.precioHistorico)}</td>
                         <td className="mono">${formatoNumero(detalle.subtotal)}</td>
@@ -797,7 +791,7 @@ function VentasPage() {
       {modal === 'anulacion' && seleccionada && (
         <Modal
           title="Anular venta"
-          subtitle={`Venta #${seleccionada.id_venta} · $${formatoNumero(seleccionada.total)}`}
+          subtitle={`Total: $${formatoNumero(seleccionada.total)}`}
           onClose={cerrarModal}
         >
           <form className="form" onSubmit={anular} noValidate>

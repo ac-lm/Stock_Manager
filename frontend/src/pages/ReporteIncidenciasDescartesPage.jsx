@@ -322,7 +322,7 @@ function ReporteIncidenciasDescartesPage() {
               <ResponsiveContainer width="100%" height={Math.max(260, grafico.length * 60)}>
                 <BarChart data={grafico} margin={{ top: 8, right: 24, bottom: 8, left: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="etiqueta" tick={{ fontSize: 11 }} />
+                  <XAxis dataKey="etiqueta" tick={{ fontSize: 11 }} minTickGap={16} />
                   <YAxis
                     allowDecimals={false}
                     tickFormatter={(valor) => formatoNumero(valor, 0)}

@@ -214,7 +214,7 @@ function ReporteResultadoPeriodoPage() {
               <ResponsiveContainer width="100%" height={340}>
                 <ComposedChart data={grafico} margin={{ top: 8, right: 24, bottom: 8, left: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="etiqueta" tick={{ fontSize: 11 }} />
+                  <XAxis dataKey="etiqueta" tick={{ fontSize: 11 }} minTickGap={16} />
                   <YAxis
                     tickFormatter={(valor) => formatoNumero(valor, 0)}
                     tick={{ fontSize: 11 }}

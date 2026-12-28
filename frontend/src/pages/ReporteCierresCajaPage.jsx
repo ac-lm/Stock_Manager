@@ -75,7 +75,8 @@ function sumaMedios(valoresPorMedio, medios, clave) {
 
 function datosGrafico(filas, medios) {
   return filas.map((fila) => ({
-    etiqueta: `Sesión ${fila.id_sesion}`,
+    clave: fila.id_sesion,
+    etiqueta: fechaHora(fila.fechaApertura, fila.horaApertura),
     // Las faltantes se grafican hacia abajo para que el signo se lea de un vistazo.
     faltante: -sumaMedios(fila.valoresPorMedio, medios, 'faltante'),
     sobrante: sumaMedios(fila.valoresPorMedio, medios, 'sobrante'),
@@ -303,7 +304,7 @@ function ReporteCierresCajaPage() {
                   <Bar dataKey="faltante" name="Faltante" stackId="diferencia" fill="#dc2626">
                     {grafico.map((punto) => (
                       <Cell
-                        key={punto.etiqueta}
+                        key={punto.clave}
                         fill={punto.pendiente ? '#b45309' : '#dc2626'}
                         stroke={punto.pendiente ? '#92400e' : 'none'}
                         strokeWidth={punto.pendiente ? 2 : 0}
@@ -313,7 +314,7 @@ function ReporteCierresCajaPage() {
                   <Bar dataKey="sobrante" name="Sobrante" stackId="diferencia" fill="#16a34a">
                     {grafico.map((punto) => (
                       <Cell
-                        key={punto.etiqueta}
+                        key={punto.clave}
                         fill={punto.pendiente ? '#b45309' : '#16a34a'}
                         stroke={punto.pendiente ? '#92400e' : 'none'}
                         strokeWidth={punto.pendiente ? 2 : 0}
@@ -332,7 +333,6 @@ function ReporteCierresCajaPage() {
               <table className="table table-cierres">
                 <thead>
                   <tr>
-                    <th>Sesión</th>
                     <th>Apertura</th>
                     <th>Cierre</th>
                     <th>Abrió</th>
@@ -352,7 +352,6 @@ function ReporteCierresCajaPage() {
                       key={fila.id_sesion}
                       className={fila.pendiente ? 'fila-pendiente' : undefined}
                     >
-                      <td>{fila.id_sesion}</td>
                       <td>{fechaHora(fila.fechaApertura, fila.horaApertura)}</td>
                       <td>{fechaHora(fila.fechaCierre, fila.horaCierre)}</td>
                       <td>{fila.abrio}</td>
@@ -383,7 +382,7 @@ function ReporteCierresCajaPage() {
                 </tbody>
                 <tfoot>
                   <tr>
-                    <th colSpan={7}>
+                    <th colSpan={6}>
                       Totales ({cantSesiones} {cantSesiones === 1 ? 'sesión' : 'sesiones'})
                     </th>
                     {medios.flatMap((medio) => COLUMNAS_MEDIO.map((columna) => (

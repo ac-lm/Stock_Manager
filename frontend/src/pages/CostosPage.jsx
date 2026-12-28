@@ -494,7 +494,7 @@ function CostosPage() {
 
       <div className="card">
         <div className="table-wrapper">
-          <table className="table">
+          <table className="table table-cards">
             <thead>
               <tr>
                 <th>Fecha de pago</th>
@@ -516,14 +516,14 @@ function CostosPage() {
               )}
               {costos.map((costo) => (
                 <tr key={costo.id_costo} className={costo.anulado ? 'fila-inactiva' : ''}>
-                  <td>{formatearFecha(costo.fechaPago)}</td>
-                  <td>{costo.nombreTipoCosto ?? '—'}</td>
-                  <td>{costo.descripcion}</td>
-                  <td>
+                  <td data-label="Fecha de pago">{formatearFecha(costo.fechaPago)}</td>
+                  <td data-label="Tipo">{costo.nombreTipoCosto ?? '—'}</td>
+                  <td data-label="Descripción">{costo.descripcion}</td>
+                  <td data-label="Período">
                     {etiquetaMes(costo.periodoMes)} {costo.periodoAnio ?? ''}
                   </td>
-                  <td>${formatoNumero(costo.monto)}</td>
-                  <td>
+                  <td data-label="Monto">${formatoNumero(costo.monto)}</td>
+                  <td data-label="Estado">
                     <span className={costo.anulado ? 'badge badge-inactivo' : 'badge badge-activo'}>
                       {costo.anulado ? 'Anulado' : 'Activo'}
                     </span>
@@ -536,7 +536,7 @@ function CostosPage() {
                       </>
                     )}
                   </td>
-                  <td className="table-actions">
+                  <td className="table-actions" data-label="Acciones">
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"
@@ -604,7 +604,7 @@ function CostosPage() {
 
       <div className="card">
         <div className="table-wrapper">
-          <table className="table table-compact">
+          <table className="table table-compact table-cards">
             <thead>
               <tr>
                 <th>Nombre</th>
@@ -623,14 +623,14 @@ function CostosPage() {
               )}
               {tipos.map((tipo) => (
                 <tr key={tipo.id_tipo_costo} className={tipo.activo ? '' : 'fila-inactiva'}>
-                  <td>{tipo.nombre}</td>
-                  <td>
+                  <td data-label="Nombre">{tipo.nombre}</td>
+                  <td data-label="Estado">
                     <span className={tipo.activo ? 'badge badge-activo' : 'badge badge-inactivo'}>
                       {tipo.activo ? 'Activo' : 'Inactivo'}
                     </span>
                   </td>
-                  <td>{tipo.reservado ? <span className="mono">Reservado</span> : 'Manual'}</td>
-                  <td className="table-actions">
+                  <td data-label="Origen">{tipo.reservado ? <span className="mono">Reservado</span> : 'Manual'}</td>
+                  <td className="table-actions" data-label="Acciones">
                     {tipo.reservado ? (
                       <span className="mono">Del sistema</span>
                     ) : (
@@ -665,7 +665,7 @@ function CostosPage() {
           title={modal === 'crear' ? 'Nuevo costo' : 'Editar costo'}
           subtitle={
             modal === 'editar'
-              ? `ID ${seleccionado.id_costo} · cargado por el usuario ${seleccionado.id_usuario}`
+              ? 'Modificá los datos del gasto.'
               : 'Completá los datos del gasto.'
           }
           onClose={cerrarModal}
@@ -819,7 +819,7 @@ function CostosPage() {
       {modal === 'anulacion' && (
         <Modal
           title={seleccionado.anulado ? 'Detalle de la anulación' : 'Anular costo'}
-          subtitle={`ID ${seleccionado.id_costo} · ${seleccionado.descripcion}`}
+          subtitle={seleccionado.descripcion}
           onClose={cerrarModal}
         >
           {errorForm && <div className="banner banner-error">{errorForm}</div>}
@@ -831,9 +831,6 @@ function CostosPage() {
               </div>
               <p>
                 <strong>Motivo:</strong> {seleccionado.motivoAnulacion ?? '—'}
-              </p>
-              <p>
-                <strong>Usuario que anuló:</strong> {seleccionado.id_usuario_anulacion ?? '—'}
               </p>
               <p>
                 <strong>Fecha:</strong> {formatearFechaHora(seleccionado.fechaAnulacion)}
@@ -883,7 +880,7 @@ function CostosPage() {
       {(modal === 'tipo-crear' || modal === 'tipo-editar') && (
         <Modal
           title={modal === 'tipo-crear' ? 'Nuevo tipo de costo' : 'Editar tipo de costo'}
-          subtitle={modal === 'tipo-editar' ? `ID ${seleccionado.id_tipo_costo}` : 'Solo el nombre es editable.'}
+          subtitle="Solo el nombre es editable."
           onClose={cerrarModal}
         >
           {errorForm && <div className="banner banner-error">{errorForm}</div>}

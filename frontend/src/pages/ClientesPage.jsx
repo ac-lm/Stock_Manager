@@ -259,7 +259,7 @@ function ClientesPage() {
 
             <div className="card">
                 <div className="table-wrapper">
-                    <table className="table">
+                    <table className="table table-cards">
                         <thead>
                         <tr>
                             <th>Nombre</th>
@@ -282,24 +282,24 @@ function ClientesPage() {
                         )}
                         {clientes.map((cliente) => (
                             <tr key={cliente.id_cliente} className={cliente.activo ? '' : 'fila-inactiva'}>
-                                <td>{cliente.nombre}</td>
-                                <td className="mono">{cliente.cuit || '—'}</td>
-                                <td>{etiquetaTipo(cliente.tipoCliente)}</td>
-                                <td>{cliente.telefono || '—'}</td>
-                                <td>{cliente.email || '—'}</td>
-                                <td>
+                                <td data-label="Nombre">{cliente.nombre}</td>
+                                <td className="mono" data-label="CUIT">{cliente.cuit || '—'}</td>
+                                <td data-label="Tipo">{etiquetaTipo(cliente.tipoCliente)}</td>
+                                <td data-label="Teléfono">{cliente.telefono || '—'}</td>
+                                <td data-label="Email">{cliente.email || '—'}</td>
+                                <td data-label="Plazo de pago">
                                     {cliente.tipoCliente !== 'GRAN_CLIENTE'
                                         ? '—'
                                         : cliente.plazoPagoDias
                                             ? `${cliente.plazoPagoDias} días`
                                             : 'Contado'}
                                 </td>
-                                <td>
+                                <td data-label="Estado">
                     <span className={cliente.activo ? 'badge badge-activo' : 'badge badge-inactivo'}>
                       {cliente.activo ? 'Activo' : 'Inactivo'}
                     </span>
                                 </td>
-                                <td className="table-actions">
+                                <td className="table-actions" data-label="Acciones">
                                     {cliente.tipoCliente === 'GENERICO' ? (
                                         <span className="mono">Reservado</span>
                                     ) : (
@@ -354,7 +354,7 @@ function ClientesPage() {
             {modalAbierto && (
                 <Modal
                     title={editando ? 'Editar cliente' : 'Nuevo cliente'}
-                    subtitle={editando ? `ID ${editando.id_cliente}` : 'Completá los datos del cliente.'}
+                    subtitle={editando ? 'Modificá los datos del cliente.' : 'Completá los datos del cliente.'}
                     onClose={() => setModalAbierto(false)}
                 >
                     {errorForm && <div className="banner banner-error">{errorForm}</div>}

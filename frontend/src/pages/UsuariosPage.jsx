@@ -330,7 +330,7 @@ function UsuariosPage() {
 
             <div className="card">
                 <div className="table-wrapper">
-                    <table className="table">
+                    <table className="table table-cards">
                         <thead>
                         <tr>
                             <th>Nombre</th>
@@ -355,13 +355,13 @@ function UsuariosPage() {
                                     key={usuarioEditado.id_usuario}
                                     className={usuarioEditado.activo ? '' : 'fila-inactiva'}
                                 >
-                                    <td>
+                                    <td data-label="Nombre">
                                         {usuarioEditado.nombre}
                                         {esPropio ? ' (vos)' : ''}
                                     </td>
-                                    <td>{usuarioEditado.email}</td>
-                                    <td>{etiquetaRol(usuarioEditado.rol)}</td>
-                                    <td>
+                                    <td data-label="Email">{usuarioEditado.email}</td>
+                                    <td data-label="Rol">{etiquetaRol(usuarioEditado.rol)}</td>
+                                    <td data-label="Estado">
                                         <span
                                             className={
                                                 usuarioEditado.activo
@@ -372,7 +372,7 @@ function UsuariosPage() {
                                             {usuarioEditado.activo ? 'Activo' : 'Inactivo'}
                                         </span>
                                     </td>
-                                    <td className="table-actions">
+                                    <td className="table-actions" data-label="Acciones">
                                         <button
                                             type="button"
                                             className="btn btn-secondary btn-sm"
@@ -441,7 +441,7 @@ function UsuariosPage() {
                     title={modal === 'crear' ? 'Nuevo usuario' : 'Editar usuario'}
                     subtitle={
                         modal === 'editar'
-                            ? `ID ${seleccionado.id_usuario}`
+                            ? 'Modificá los datos de la cuenta.'
                             : 'Completá los datos de la cuenta.'
                     }
                     onClose={cerrarModal}

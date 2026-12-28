@@ -141,10 +141,9 @@ function ProveedoresPage() {
 
       <div className="card">
         <div className="table-wrapper">
-          <table className="table">
+          <table className="table table-cards">
             <thead>
               <tr>
-                <th>ID</th>
                 <th>Nombre</th>
                 <th>CUIT</th>
                 <th>Teléfono</th>
@@ -157,21 +156,20 @@ function ProveedoresPage() {
             <tbody>
               {!cargando && proveedores.length === 0 && (
                 <tr>
-                  <td colSpan="8" className="empty-state">
+                  <td colSpan="7" className="empty-state">
                     No hay proveedores cargados todavía.
                   </td>
                 </tr>
               )}
               {proveedores.map((proveedor) => (
                 <tr key={proveedor.id_proveedor}>
-                  <td className="mono">{proveedor.id_proveedor}</td>
-                  <td>{proveedor.nombre}</td>
-                  <td className="mono">{proveedor.cuit}</td>
-                  <td>{proveedor.telefono}</td>
-                  <td>{proveedor.email || '—'}</td>
-                  <td>{proveedor.tipo_producto}</td>
-                  <td>{proveedor.observaciones || '—'}</td>
-                  <td className="table-actions">
+                  <td data-label="Nombre">{proveedor.nombre}</td>
+                  <td className="mono" data-label="CUIT">{proveedor.cuit}</td>
+                  <td data-label="Teléfono">{proveedor.telefono}</td>
+                  <td data-label="Email">{proveedor.email || '—'}</td>
+                  <td data-label="Tipo de producto">{proveedor.tipo_producto}</td>
+                  <td data-label="Observaciones">{proveedor.observaciones || '—'}</td>
+                  <td className="table-actions" data-label="Acciones">
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"
@@ -198,7 +196,7 @@ function ProveedoresPage() {
       {modalAbierto && (
         <Modal
           title={editando ? 'Editar proveedor' : 'Nuevo proveedor'}
-          subtitle={editando ? `ID ${editando.id_proveedor}` : 'Completá los datos del proveedor.'}
+          subtitle={editando ? 'Modificá los datos del proveedor.' : 'Completá los datos del proveedor.'}
           onClose={() => setModalAbierto(false)}
         >
           <form className="form" onSubmit={guardar}>
