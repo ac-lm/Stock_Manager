@@ -33,6 +33,16 @@ public record SesionCajaResponseDTO(
         @Schema(description = "Fecha y hora de la revisión", nullable = true)
         LocalDateTime fechaRevision,
         @Schema(description = "Observación de la revisión", nullable = true)
-        String observacionRevision
+        String observacionRevision,
+        @Schema(description = "Indica si el cierre fue corregido (CAJA-08)", nullable = true)
+        Boolean corregida,
+        @Schema(description = "Id del administrador que corrigió", nullable = true)
+        Long id_usuario_correcion,
+        @Schema(description = "Nombre del administrador que corrigió", nullable = true)
+        String usuarioCorrecion,
+        @Schema(description = "Fecha y hora de la corrección", nullable = true)
+        LocalDateTime fechaCorrecion,
+        @Schema(description = "Motivo de la corrección", nullable = true)
+        String motivoCorrecion
 ) {
 }

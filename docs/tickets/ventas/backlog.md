@@ -100,12 +100,12 @@ El usuario autorizó tocar `clientes`. Ya están hechos:
 
 `VEN-03` puede usar el servicio sin depender de un id cargado a mano.
 
-### 3. Dueño de la lista de precios — pendiente de decidir
+### 3. Dueño de la lista de precios — decidido
 
-La tabla `Precio_Tipo_Cliente` la crea JPA con `ddl-auto=update` y hoy vive en el paquete
-`venta`. Falta decidir si su CRUD queda ahí o pasa a `catalogo`/`clientes`, y reflejar la tabla en
-el export. Si pasa a otro módulo, se necesita permiso para agregar el servicio de consulta (la
-autorización de esta tanda era **solo leer**).
+La tabla `Precio_Tipo_Cliente` vive en el paquete `venta` y su CRUD queda en el mismo módulo,
+bajo `/api/ventas/precios-tipo-cliente`. La lectura la puede hacer cualquier usuario
+autenticado; solo un administrador puede crear, editar o borrar precios. La tabla se documentó
+en el modelo de datos (`docs/modelo-datos.md`); el export de Vertabelo sigue pendiente de INC-01.
 
 ## Verificación del módulo
 

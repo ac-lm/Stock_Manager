@@ -54,9 +54,9 @@ class ReporteVentasPorProductoControllerTest {
     private ReporteVentasPorProductoDTO respuesta() {
         return new ReporteVentasPorProductoDTO(
                 LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 3), 7L, "Bebidas", 1,
-                List.of(new VentasPorProductoFilaDTO(7L, "Café", "Bebidas",
+                List.of(new VentasPorProductoFilaDTO(7L, "Café", "Bebidas", null,
                         new BigDecimal("3.000"), new BigDecimal("150.00"))),
-                List.of(new VentasPorProductoFilaDTO(7L, "Café", "Bebidas",
+                List.of(new VentasPorProductoFilaDTO(7L, "Café", "Bebidas", null,
                         new BigDecimal("3.000"), new BigDecimal("150.00"))),
                 new TotalesVentasPorProductoDTO(new BigDecimal("3.000"),
                         new BigDecimal("150.00"), 1));

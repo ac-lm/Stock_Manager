@@ -39,7 +39,7 @@ faltan.
 - **Si todas las diferencias son cero → `CERRADA`.** Si alguna no es cero →
   `PENDIENTE_REVISION` y la observación del cierre es obligatoria.
 - **La revisión no cambia montos.** Solo guarda quién, cuándo y la observación, y pasa la
-  sesión a `CERRADA`. Para cambiar montos está CAJA-08 (postergado).
+  sesión a `CERRADA`. Para cambiar montos está CAJA-08 (✅ implementado).
 - **Enums en mayúscula en código, base y API.** La UI muestra etiquetas legibles:
   Abierta, Pendiente de revisión, Cerrada, Efectivo, Transferencia, Retiro, Gasto, etc.
 - **Usuario desde la sesión.** El backend usa `UsuarioService.obtenerAutenticado()`; nunca
@@ -67,7 +67,7 @@ Leyenda: ✅ Hecho · 🟡 Parcial · 🟢 Listo · 🔴 Bloqueado.
 | [CAJA-09](#caja-09-historial-de-sesiones-de-caja) | Historial de sesiones | 1 | CAJA-05 | 🟡 |
 | [CAJA-02](#caja-02-cobrar-una-venta-con-uno-o-varios-medios-de-pago) | Cobrar una venta | 2 | — | ✅ |
 | [CAJA-07](#caja-07-anular-una-venta) | Anular una venta | 2 | — | ✅ |
-| [CAJA-08](#caja-08-corregir-un-cierre) | Corregir un cierre | 3 | CAJA-05, auditoría | 🔴 |
+| [CAJA-08](#caja-08-corregir-un-cierre) | Corregir un cierre | 3 | CAJA-05, auditoría | ✅ |
 
 ## Fase 1
 
@@ -225,7 +225,7 @@ auditar la operación de la caja.
 - [x] El filtro por usuario incluye sesiones abiertas o cerradas por esa persona.
 - [x] El detalle muestra los movimientos y los totales por medio.
 - [x] El detalle muestra la revisión cuando existe.
-- [ ] Las correcciones de cierre se muestran (llegan con CAJA-08).
+- [x] Las correcciones de cierre se muestran (columna `corregida`, usuario, fecha y motivo).
 
 **Tablas:** `Sesion_Caja`, `Movimiento_Caja`, `Cierre_Caja_Detalle`.
 
@@ -277,7 +277,7 @@ auditar la operación de la caja.
 
 ### CAJA-08. Corregir un cierre
 
-**Estado:** 🔴 Bloqueado por CAJA-05 y por el módulo de auditoría.
+**Estado:** ✅ Implementado (solo administradores).
 
 - Solo administradores.
 - Corregir el declarado de cada medio y la observación.
@@ -310,6 +310,10 @@ auditar la operación de la caja.
 | `observaciones` | `varchar(100)` | nullable; obligatoria si hay diferencia |
 | `fecha_revision` | `timestamp` | nullable |
 | `observacion_revision` | `varchar(150)` | nullable |
+| `corregida` | `boolean` | default false; marca si el cierre fue corregido |
+| `id_usuario_correcion` | `bigint` | nullable; quién corrigió (FK → `Usuario`) |
+| `fecha_correcion` | `timestamp` | nullable; guarda fecha y hora |
+| `motivo_correcion` | `varchar(150)` | nullable; obligatorio al corregir |
 
 ### `Movimiento_Caja`
 
@@ -347,6 +351,7 @@ auditar la operación de la caja.
 | `POST` | `/api/caja/sesiones/{id_sesion}/movimientos` | autenticado | Registrar un egreso |
 | `POST` | `/api/caja/sesiones/{id_sesion}/cierre` | autenticado | Cerrar la sesión |
 | `POST` | `/api/caja/sesiones/{id_sesion}/revision` | administrador | Revisar una sesión pendiente |
+| `POST` | `/api/caja/sesiones/{id_sesion}/correccion` | administrador | Corregir el declarado de un cierre (CAJA-08) |
 | `GET` | `/api/caja/sesiones` | autenticado | Historial con filtros y paginación |
 | `GET` | `/api/caja/sesiones/{id_sesion}` | autenticado | Detalle con movimientos |
 
@@ -354,11 +359,11 @@ auditar la operación de la caja.
 
 `SecurityConfig` mantiene la regla global actual y agrega, antes de ella:
 
-- `POST /api/caja/sesiones/*/revision` → `ADMINISTRADOR`.
+- `POST /api/caja/sesiones/*/revision` y `POST /api/caja/sesiones/*/correccion` → `ADMINISTRADOR`.
 - `/api/caja/**` → autenticado.
 
 Los vendedores pueden abrir, egresar, cerrar, ver el historial y ver el detalle. No pueden
-revisar ni ver la pantalla de revisión.
+revisar, corregir ni ver la pantalla de revisión.
 
 ## Pruebas
 
@@ -393,7 +398,7 @@ npm run build
 ## Fuera de alcance de Fase 1
 
 - Cobro de ventas y movimientos de ingreso (CAJA-02, ✅ implementado en Fase 2).
-- Corrección de cierres y auditoría (CAJA-08).
+- Desvínculo de un costo con un egreso (CST-05).
 - Vínculo real con costos (CST-05).
 - Migraciones Flyway.
 - Reportes de caja.

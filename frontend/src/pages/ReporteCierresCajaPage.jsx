@@ -339,6 +339,7 @@ function ReporteCierresCajaPage() {
                     <th>Cerró</th>
                     <th className="reporte-numero">Monto inicial</th>
                     <th>Estado</th>
+                    <th>Corregida</th>
                     {medios.flatMap((medio) => COLUMNAS_MEDIO.map((columna) => (
                       <th key={`${medio}-${columna.clave}`} className="reporte-numero">
                         {columna.titulo} {etiquetaMedio(medio)}
@@ -362,6 +363,7 @@ function ReporteCierresCajaPage() {
                           {etiquetaEstado(fila.estado)}
                         </span>
                       </td>
+                      <td>{fila.corregida ? 'Sí' : 'No'}</td>
                       {medios.flatMap((medio) => COLUMNAS_MEDIO.map((columna) => {
                         const valor = Number(fila.valoresPorMedio?.[medio]?.[columna.clave] ?? 0)
                         return (

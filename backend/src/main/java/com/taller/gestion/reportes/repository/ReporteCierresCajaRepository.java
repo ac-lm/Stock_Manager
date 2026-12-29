@@ -32,7 +32,8 @@ public class ReporteCierresCajaRepository {
 
         String sql = """
                 SELECT s.id_sesion, s.fecha_apertura, s.hora_apertura, s.fecha_cierre,
-                       s.hora_cierre, ua.nombre, uc.nombre, s.monto_inicial, s.estado
+                       s.hora_cierre, ua.nombre, uc.nombre, s.monto_inicial, s.estado,
+                       s.corregida
                 FROM Sesion_Caja s
                 JOIN Usuario ua ON ua.id_usuario = s.id_usuario_apertura
                 LEFT JOIN Usuario uc ON uc.id_usuario = s.id_usuario_cierre
@@ -53,7 +54,8 @@ public class ReporteCierresCajaRepository {
                         fila[5] == null ? null : fila[5].toString(),
                         fila[6] == null ? null : fila[6].toString(),
                         new BigDecimal(fila[7].toString()),
-                        EstadoSesionCaja.valueOf(fila[8].toString())))
+                        EstadoSesionCaja.valueOf(fila[8].toString()),
+                        Boolean.TRUE.equals(fila[9])))
                 .toList();
     }
 

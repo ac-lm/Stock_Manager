@@ -3,6 +3,7 @@ package com.taller.gestion.caja.controller;
 import com.taller.gestion.caja.dto.AbrirCajaDTO;
 import com.taller.gestion.caja.dto.CajaActualDTO;
 import com.taller.gestion.caja.dto.CerrarCajaDTO;
+import com.taller.gestion.caja.dto.CorreccionCierreDTO;
 import com.taller.gestion.caja.dto.MovimientoCajaCreateDTO;
 import com.taller.gestion.caja.dto.MovimientoCajaResponseDTO;
 import com.taller.gestion.caja.dto.RevisionCajaDTO;
@@ -66,6 +67,13 @@ public class CajaController implements CajaApi {
             @PathVariable Long id_sesion,
             @Valid @RequestBody RevisionCajaDTO dto) {
         return cajaService.revisar(id_sesion, dto);
+    }
+
+    @PostMapping("/sesiones/{id_sesion}/correccion")
+    public SesionCajaResponseDTO corregir(
+            @PathVariable Long id_sesion,
+            @Valid @RequestBody CorreccionCierreDTO dto) {
+        return cajaService.corregir(id_sesion, dto);
     }
 
     @GetMapping("/sesiones")

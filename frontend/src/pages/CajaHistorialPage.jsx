@@ -19,6 +19,15 @@ import { formatearMonto } from '../utils/format'
 
 const TAMANIO_PAGINA = 10
 const TAMANO_LISTA_USUARIOS = 1000
+const LARGO_MAXIMO_OBSERVACION = 100
+const LARGO_MAXIMO_MOTIVO = 150
+
+const FORM_CORRECCION_VACIO = {
+  declaradoEfectivo: '',
+  declaradoTransferencia: '',
+  observaciones: '',
+  motivo: '',
+}
 
 function CajaHistorialPage() {
   const { usuario } = useAuth()
@@ -29,8 +38,10 @@ function CajaHistorialPage() {
   const [pagina, setPagina] = useState(0)
   const [totalPaginas, setTotalPaginas] = useState(0)
   const [totalElementos, setTotalElementos] = useState(0)
+  const [recarga, setRecarga] = useState(0)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState(null)
+  const [mensaje, setMensaje] = useState(null)
 
   const [estado, setEstado] = useState('')
   const [id_usuario, setIdUsuario] = useState('')
@@ -40,6 +51,11 @@ function CajaHistorialPage() {
   const [detalle, setDetalle] = useState(null)
   const [modal, setModal] = useState(null)
   const [cargandoDetalle, setCargandoDetalle] = useState(false)
+  const [correccionSesion, setCorreccionSesion] = useState(null)
+  const [formCorreccion, setFormCorreccion] = useState(FORM_CORRECCION_VACIO)
+  const [guardandoCorreccion, setGuardandoCorreccion] = useState(false)
+  const [errorCorreccion, setErrorCorreccion] = useState(null)
+  const [erroresCampos, setErroresCampos] = useState({})
 
   useEffect(() => {
     if (!esAdmin) return undefined
@@ -94,7 +110,7 @@ function CajaHistorialPage() {
     return () => {
       cancelado = true
     }
-  }, [estado, id_usuario, desde, hasta, pagina])
+  }, [estado, id_usuario, desde, hasta, pagina, recarga])
 
   const cambiarFiltro = (setter) => (event) => {
     setter(event.target.value)
@@ -127,6 +143,87 @@ function CajaHistorialPage() {
   const cerrarModal = () => {
     setModal(null)
     setDetalle(null)
+    setCorreccionSesion(null)
+    setFormCorreccion(FORM_CORRECCION_VACIO)
+    setErrorCorreccion(null)
+    setErroresCampos({})
+  }
+
+  const abrirCorreccion = (sesion) => {
+    setError(null)
+    setMensaje(null)
+    setErrorCorreccion(null)
+    setErroresCampos({})
+    setCorreccionSesion(sesion)
+    setFormCorreccion({
+      declaradoEfectivo: String(sesion.totales.declaradoEfectivo ?? ''),
+      declaradoTransferencia: String(sesion.totales.declaradoTransferencia ?? ''),
+      observaciones: sesion.observaciones ?? '',
+      motivo: '',
+    })
+    setModal('correccion')
+  }
+
+  const guardarCorreccion = async (event) => {
+    event.preventDefault()
+    setErrorCorreccion(null)
+
+    const efectivo = Number(formCorreccion.declaradoEfectivo)
+    const transferencia = Number(formCorreccion.declaradoTransferencia)
+    const observaciones = formCorreccion.observaciones.trim()
+    const motivo = formCorreccion.motivo.trim()
+    const errores = {}
+
+    if (
+      formCorreccion.declaradoEfectivo === '' ||
+      !Number.isFinite(efectivo) ||
+      efectivo < 0 ||
+      !/^\d{1,10}(\.\d{1,2})?$/.test(formCorreccion.declaradoEfectivo.trim())
+    ) {
+      errores.declaradoEfectivo = 'Ingresá un monto en efectivo válido (hasta 2 decimales).'
+    }
+    if (
+      formCorreccion.declaradoTransferencia === '' ||
+      !Number.isFinite(transferencia) ||
+      !/^-?\d{1,10}(\.\d{1,2})?$/.test(formCorreccion.declaradoTransferencia.trim())
+    ) {
+      errores.declaradoTransferencia =
+        'Ingresá un neto por transferencia válido (puede ser negativo).'
+    }
+    if (observaciones.length > LARGO_MAXIMO_OBSERVACION) {
+      errores.observaciones = `La observación admite hasta ${LARGO_MAXIMO_OBSERVACION} caracteres.`
+    }
+    if (!motivo) {
+      errores.motivo = 'El motivo de la corrección es obligatorio.'
+    } else if (motivo.length > LARGO_MAXIMO_MOTIVO) {
+      errores.motivo = `El motivo admite hasta ${LARGO_MAXIMO_MOTIVO} caracteres.`
+    }
+    if (Object.keys(errores).length > 0) {
+      setErroresCampos(errores)
+      return
+    }
+
+    setGuardandoCorreccion(true)
+    try {
+      await cajaService.corregir(correccionSesion.id_sesion, {
+        declaradoEfectivo: efectivo,
+        declaradoTransferencia: transferencia,
+        observaciones: observaciones || null,
+        motivo,
+      })
+      setMensaje(`Cierre de la sesión #${correccionSesion.id_sesion} corregido y auditado.`)
+      cerrarModal()
+      setRecarga((n) => n + 1)
+    } catch (err) {
+      if (err.campos) {
+        setErroresCampos(err.campos)
+        setErrorCorreccion('Revisá los campos marcados en el formulario.')
+      } else {
+        setErrorCorreccion(err.message)
+      }
+    } finally {
+      setGuardandoCorreccion(false)
+    }
   }
 
   const sesionDetalle = detalle?.sesion
@@ -148,6 +245,7 @@ function CajaHistorialPage() {
       </header>
 
       {error && <div className="banner banner-error">{error}</div>}
+      {mensaje && <div className="banner banner-success">{mensaje}</div>}
 
       <div className="toolbar">
         <label className="field field-inline">
@@ -217,13 +315,14 @@ function CajaHistorialPage() {
                 <th>Declarado</th>
                 <th>Diferencia</th>
                 <th>Estado</th>
+                <th>Corrección</th>
                 <th className="table-actions">Acciones</th>
               </tr>
             </thead>
             <tbody>
               {!cargando && sesiones.length === 0 && (
                 <tr>
-                  <td colSpan="9" className="empty-state">
+                  <td colSpan="10" className="empty-state">
                     No se encontraron sesiones de caja.
                   </td>
                 </tr>
@@ -254,6 +353,18 @@ function CajaHistorialPage() {
                       {etiquetaEstado(sesion.estado)}
                     </span>
                   </td>
+                  <td data-label="Corrección">
+                    {sesion.corregida ? (
+                      <span
+                        className="badge badge-abierta"
+                        title={sesion.motivoCorrecion ?? ''}
+                      >
+                        Corregida
+                      </span>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
                   <td className="table-actions" data-label="Acciones">
                     <button
                       type="button"
@@ -262,6 +373,15 @@ function CajaHistorialPage() {
                     >
                       Ver
                     </button>
+                    {esAdmin && sesion.estado !== 'ABIERTA' && (
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={() => abrirCorreccion(sesion)}
+                      >
+                        Corregir
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -360,6 +480,15 @@ function CajaHistorialPage() {
                 )
               )}
 
+              {sesionDetalle.corregida && (
+                <div className="aviso" role="note">
+                  <strong>Corregida por {sesionDetalle.usuarioCorrecion}:</strong>{' '}
+                  {formatearFechaHoraISO(sesionDetalle.fechaCorrecion)}
+                  <br />
+                  Motivo: {sesionDetalle.motivoCorrecion}
+                </div>
+              )}
+
               <div className="seccion-header">
                 <h2>Movimientos</h2>
               </div>
@@ -373,6 +502,105 @@ function CajaHistorialPage() {
               </div>
             </>
           )}
+        </Modal>
+      )}
+
+      {modal === 'correccion' && correccionSesion && (
+        <Modal
+          title="Corregir cierre"
+          subtitle={`Sesión #${correccionSesion.id_sesion} · No se modifican los movimientos`}
+          onClose={cerrarModal}
+        >
+          {errorCorreccion && <div className="banner banner-error">{errorCorreccion}</div>}
+
+          <TotalesCaja totales={correccionSesion.totales} />
+
+          <form className="form" onSubmit={guardarCorreccion} noValidate>
+            <div className="form-row">
+              <label className="field">
+                <span>Declarado en efectivo *</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={formCorreccion.declaradoEfectivo}
+                  onChange={(event) => {
+                    setFormCorreccion((f) => ({ ...f, declaradoEfectivo: event.target.value }))
+                    if (erroresCampos.declaradoEfectivo) setErroresCampos({})
+                  }}
+                  aria-invalid={Boolean(erroresCampos.declaradoEfectivo)}
+                  required
+                />
+                {erroresCampos.declaradoEfectivo && (
+                  <small className="field-error">{erroresCampos.declaradoEfectivo}</small>
+                )}
+              </label>
+
+              <label className="field">
+                <span>Neto declarado por transferencia *</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={formCorreccion.declaradoTransferencia}
+                  onChange={(event) => {
+                    setFormCorreccion((f) => ({ ...f, declaradoTransferencia: event.target.value }))
+                    if (erroresCampos.declaradoTransferencia) setErroresCampos({})
+                  }}
+                  aria-invalid={Boolean(erroresCampos.declaradoTransferencia)}
+                  required
+                />
+                {erroresCampos.declaradoTransferencia && (
+                  <small className="field-error">{erroresCampos.declaradoTransferencia}</small>
+                )}
+              </label>
+            </div>
+
+            <label className="field">
+              <span>Observación del cierre</span>
+              <input
+                type="text"
+                maxLength={LARGO_MAXIMO_OBSERVACION}
+                value={formCorreccion.observaciones}
+                onChange={(event) => {
+                  setFormCorreccion((f) => ({ ...f, observaciones: event.target.value }))
+                  if (erroresCampos.observaciones) setErroresCampos({})
+                }}
+                aria-invalid={Boolean(erroresCampos.observaciones)}
+              />
+              {erroresCampos.observaciones && (
+                <small className="field-error">{erroresCampos.observaciones}</small>
+              )}
+            </label>
+
+            <label className="field">
+              <span>Motivo de la corrección *</span>
+              <input
+                type="text"
+                maxLength={LARGO_MAXIMO_MOTIVO}
+                value={formCorreccion.motivo}
+                onChange={(event) => {
+                  setFormCorreccion((f) => ({ ...f, motivo: event.target.value }))
+                  if (erroresCampos.motivo) setErroresCampos({})
+                }}
+                aria-invalid={Boolean(erroresCampos.motivo)}
+                placeholder="Por ejemplo: se recountó el efectivo con el supervisor"
+                required
+                autoFocus
+              />
+              {erroresCampos.motivo && (
+                <small className="field-error">{erroresCampos.motivo}</small>
+              )}
+            </label>
+
+            <div className="modal-footer">
+              <button type="button" className="btn btn-secondary" onClick={cerrarModal}>
+                Cancelar
+              </button>
+              <button type="submit" className="btn btn-primary" disabled={guardandoCorreccion}>
+                {guardandoCorreccion ? 'Guardando...' : 'Confirmar corrección'}
+              </button>
+            </div>
+          </form>
         </Modal>
       )}
     </section>

@@ -33,6 +33,9 @@ export const cajaService = {
   revisar: (id_sesion, payload) =>
     api.post(`${CAJA}/sesiones/${id_sesion}/revision`, payload),
 
+  corregir: (id_sesion, payload) =>
+    api.post(`${CAJA}/sesiones/${id_sesion}/correccion`, payload),
+
   listar: (filtros = {}) => api.get(`${CAJA}/sesiones?${paramsHistorial(filtros)}`),
 
   obtener: (id_sesion) => api.get(`${CAJA}/sesiones/${id_sesion}`),

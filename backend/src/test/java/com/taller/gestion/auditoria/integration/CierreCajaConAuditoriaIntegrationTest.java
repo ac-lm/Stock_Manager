@@ -3,6 +3,7 @@ package com.taller.gestion.auditoria.integration;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.taller.gestion.caja.dto.AbrirCajaDTO;
 import com.taller.gestion.caja.dto.CerrarCajaDTO;
+import com.taller.gestion.caja.dto.CorreccionCierreDTO;
 import com.taller.gestion.caja.dto.MovimientoCajaCreateDTO;
 import com.taller.gestion.caja.entity.ConceptoMovimientoCaja;
 import com.taller.gestion.caja.entity.MedioPago;
@@ -139,6 +140,53 @@ class CierreCajaConAuditoriaIntegrationTest {
                 .isEqualTo(2);
         assertThat(filas("SELECT COUNT(*) FROM sesion_caja WHERE id_sesion = ? AND estado = 'CERRADA'",
                 idSesion)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Corregir un cierre recalcula los detalles y registra CORRECCION_CAJA con valores anteriores y nuevos")
+    void correccionDeCierreAuditaValorAnteriorYNuevo() throws Exception {
+        Long idSesion = abrirCaja(new BigDecimal("500.00"));
+        registrarEgreso(idSesion, new BigDecimal("200.00"));
+
+        mockMvc.perform(post("/api/caja/sesiones/{id_sesion}/cierre", idSesion)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new CerrarCajaDTO(
+                                new BigDecimal("250.00"), BigDecimal.ZERO, "Faltaron $50"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("PENDIENTE_REVISION"));
+
+        mockMvc.perform(post("/api/caja/sesiones/{id_sesion}/correccion", idSesion)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new CorreccionCierreDTO(
+                                new BigDecimal("300.00"),
+                                BigDecimal.ZERO,
+                                "Recounto con supervisor",
+                                "Se encontraron $50 en el cajón"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.corregida").value(true))
+                .andExpect(jsonPath("$.motivoCorrecion").value("Se encontraron $50 en el cajón"))
+                .andExpect(jsonPath("$.totales.diferencia").value(0.00));
+
+        assertThat(filas("SELECT COUNT(*) FROM cierre_caja_detalle WHERE id_sesion = ? "
+                + "AND medio_pago = 'EFECTIVO' AND total_declarado = 300.00 "
+                + "AND diferencia = 0.00", idSesion)).isEqualTo(1);
+        assertThat(filas("SELECT COUNT(*) FROM sesion_caja WHERE id_sesion = ? "
+                + "AND corregida = true AND id_usuario_correcion = ?",
+                idSesion, ID_ADMIN)).isEqualTo(1);
+        assertThat(filas("SELECT COUNT(*) FROM auditoria WHERE accion = 'CORRECCION_CAJA' "
+                + "AND tabla = 'Sesion_Caja' AND id_registro = ? AND id_usuario = ?",
+                idSesion, ID_ADMIN)).isEqualTo(1);
+
+        String cambios = jdbcTemplate.queryForObject(
+                "SELECT cambios::text FROM auditoria WHERE accion = 'CORRECCION_CAJA' "
+                        + "AND tabla = 'Sesion_Caja' AND id_registro = ?",
+                String.class, idSesion);
+        assertThat(cambios)
+                .contains("declarado_efectivo")
+                .contains("250.00")
+                .contains("300.00")
+                .contains("Faltaron $50")
+                .contains("Recounto con supervisor");
     }
 
     private Long abrirCaja(BigDecimal montoInicial) throws Exception {

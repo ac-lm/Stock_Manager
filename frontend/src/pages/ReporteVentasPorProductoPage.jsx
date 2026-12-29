@@ -294,6 +294,7 @@ function ReporteVentasPorProductoPage() {
                   <tr>
                     <th>Producto</th>
                     <th>Categoría</th>
+                    <th>Unidad de venta</th>
                     <th className="reporte-numero">Cantidad vendida</th>
                     <th className="reporte-numero">Total vendido</th>
                   </tr>
@@ -303,6 +304,7 @@ function ReporteVentasPorProductoPage() {
                     <tr key={fila.id_producto}>
                       <td>{fila.producto}</td>
                       <td>{fila.categoria}</td>
+                      <td>{fila.unidadVenta ?? '—'}</td>
                       <td className="reporte-numero">{formatoNumero(fila.cantidadVendida, 3)}</td>
                       <td className="reporte-numero">{formatearMonto(fila.totalVendido)}</td>
                     </tr>

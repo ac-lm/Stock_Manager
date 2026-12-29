@@ -68,6 +68,7 @@ public class ReporteVentasPorProductoService {
                 resumen.idProducto(),
                 resumen.nombre(),
                 resumen.categoria(),
+                resumen.unidadVenta(),
                 resumen.cantidadVendida().setScale(3, RoundingMode.HALF_UP),
                 resumen.totalVendido().setScale(2, RoundingMode.HALF_UP));
     }

@@ -27,7 +27,7 @@ public class ReporteVentasPorProductoRepository {
             LocalDate desde, LocalDate hastaExclusivo, Long idProducto, String categoria) {
 
         StringBuilder sql = new StringBuilder("""
-                SELECT p.id_producto, p.nombre, p.categoria,
+                SELECT p.id_producto, p.nombre, p.categoria, p.unidad_venta,
                        COALESCE(SUM(dv.cantidad), 0) AS cantidad_vendida,
                        COALESCE(SUM(dv.subtotal), 0) AS total_vendido
                 FROM Detalle_Venta dv
@@ -45,7 +45,7 @@ public class ReporteVentasPorProductoRepository {
             sql.append("  AND p.categoria = :categoria\n");
         }
         sql.append("""
-                GROUP BY p.id_producto, p.nombre, p.categoria
+                GROUP BY p.id_producto, p.nombre, p.categoria, p.unidad_venta
                 ORDER BY total_vendido DESC, p.nombre ASC
                 """);
 
@@ -66,8 +66,9 @@ public class ReporteVentasPorProductoRepository {
                         ((Number) fila[0]).longValue(),
                         fila[1] == null ? null : fila[1].toString(),
                         fila[2] == null ? null : fila[2].toString(),
-                        new BigDecimal(fila[3].toString()),
-                        new BigDecimal(fila[4].toString())))
+                        fila[3] == null ? null : fila[3].toString(),
+                        new BigDecimal(fila[4].toString()),
+                        new BigDecimal(fila[5].toString())))
                 .toList();
     }
 }

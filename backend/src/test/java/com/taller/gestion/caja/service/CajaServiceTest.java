@@ -1,13 +1,18 @@
 package com.taller.gestion.caja.service;
 
+import com.taller.gestion.auditoria.dto.AuditoriaCreateDTO;
+import com.taller.gestion.auditoria.entity.AccionAuditoria;
+import com.taller.gestion.auditoria.service.AuditoriaService;
 import com.taller.gestion.caja.dto.AbrirCajaDTO;
 import com.taller.gestion.caja.dto.CajaActualDTO;
 import com.taller.gestion.caja.dto.CerrarCajaDTO;
+import com.taller.gestion.caja.dto.CorreccionCierreDTO;
 import com.taller.gestion.caja.dto.MovimientoCajaCreateDTO;
 import com.taller.gestion.caja.dto.MovimientoCajaResponseDTO;
 import com.taller.gestion.caja.dto.RevisionCajaDTO;
 import com.taller.gestion.caja.dto.SesionCajaResponseDTO;
 import com.taller.gestion.caja.entity.CierreCajaDetalle;
+import com.taller.gestion.caja.entity.CierreCajaDetalleId;
 import com.taller.gestion.caja.entity.ConceptoMovimientoCaja;
 import com.taller.gestion.caja.entity.EstadoSesionCaja;
 import com.taller.gestion.caja.entity.MedioPago;
@@ -39,6 +44,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -49,6 +55,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -66,6 +73,8 @@ class CajaServiceTest {
     private UsuarioService usuarioService;
     @Mock
     private JdbcTemplate jdbcTemplate;
+    @Mock
+    private AuditoriaService auditoriaService;
 
     @InjectMocks
     private CajaService cajaService;
@@ -521,6 +530,87 @@ class CajaServiceTest {
                 new RevisionCajaDTO("Observación")))
                 .isInstanceOf(OperacionNoPermitidaException.class)
                 .hasMessageContaining("no está pendiente");
+    }
+
+    // ============================ CORRECCIÓN (CAJA-08) ============================
+
+    private CierreCajaDetalle detalleCierre(MedioPago medio, String esperado, String declarado) {
+        CierreCajaDetalle detalle = new CierreCajaDetalle();
+        detalle.setId(new CierreCajaDetalleId(ID_SESION, medio));
+        detalle.setTotalEsperado(new BigDecimal(esperado));
+        detalle.setTotalDeclarado(new BigDecimal(declarado));
+        detalle.setDiferencia(new BigDecimal(declarado).subtract(new BigDecimal(esperado)));
+        return detalle;
+    }
+
+    @Test
+    @DisplayName("Corregir un cierre recalcula diferencias y totales, marca corregida y audita")
+    void corregir_recalculaYAudita() {
+        SesionCaja cerrada = sesion(EstadoSesionCaja.PENDIENTE_REVISION);
+        cerrada.setTotalEsperado(new BigDecimal("1000.00"));
+        cerrada.setTotalDeclarado(new BigDecimal("900.00"));
+        cerrada.setDiferencia(new BigDecimal("-100.00"));
+        cerrada.setObservaciones("Faltaron $100");
+        when(sesionCajaRepository.findByIdForUpdate(ID_SESION))
+                .thenReturn(Optional.of(cerrada));
+        when(cierreCajaDetalleRepository.listarPorSesion(ID_SESION)).thenReturn(List.of(
+                detalleCierre(MedioPago.EFECTIVO, "1000.00", "900.00"),
+                detalleCierre(MedioPago.TRANSFERENCIA, "0.00", "0.00")));
+        when(usuarioService.obtenerAutenticado())
+                .thenReturn(usuario(1L, "Admin", Rol.ADMINISTRADOR));
+        when(sesionCajaRepository.save(any(SesionCaja.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        SesionCajaResponseDTO r = cajaService.corregir(ID_SESION,
+                new CorreccionCierreDTO(new BigDecimal("1000.00"), new BigDecimal("-20.00"),
+                        "Corrección verificada", "  Se recountó el efectivo  "));
+
+        assertThat(r.estado()).isEqualTo(EstadoSesionCaja.PENDIENTE_REVISION);
+        assertThat(r.corregida()).isTrue();
+        assertThat(r.id_usuario_correcion()).isEqualTo(1L);
+        assertThat(r.usuarioCorrecion()).isEqualTo("Admin");
+        assertThat(r.fechaCorrecion()).isNotNull();
+        assertThat(r.motivoCorrecion()).isEqualTo("Se recountó el efectivo");
+        assertThat(r.observaciones()).isEqualTo("Corrección verificada");
+        assertThat(r.totales().totalEsperado()).isEqualByComparingTo("1000.00");
+        assertThat(r.totales().totalDeclarado()).isEqualByComparingTo("980.00");
+        assertThat(r.totales().diferencia()).isEqualByComparingTo("-20.00");
+        assertThat(r.totales().diferenciaEfectivo()).isEqualByComparingTo("0.00");
+        assertThat(r.totales().diferenciaTransferencia()).isEqualByComparingTo("-20.00");
+
+        ArgumentCaptor<CierreCajaDetalle> captor =
+                ArgumentCaptor.forClass(CierreCajaDetalle.class);
+        verify(cierreCajaDetalleRepository, times(2)).save(captor.capture());
+        CierreCajaDetalle transferencia = captor.getAllValues().get(1);
+        assertThat(transferencia.getId().getMedioPago()).isEqualTo(MedioPago.TRANSFERENCIA);
+        assertThat(transferencia.getTotalEsperado()).isEqualByComparingTo("0.00");
+        assertThat(transferencia.getTotalDeclarado()).isEqualByComparingTo("-20.00");
+        assertThat(transferencia.getDiferencia()).isEqualByComparingTo("-20.00");
+
+        ArgumentCaptor<AuditoriaCreateDTO> auditoria =
+                ArgumentCaptor.forClass(AuditoriaCreateDTO.class);
+        verify(auditoriaService).crear(auditoria.capture());
+        AuditoriaCreateDTO registro = auditoria.getValue();
+        assertThat(registro.accion()).isEqualTo(AccionAuditoria.CORRECCION_CAJA);
+        assertThat(registro.tabla()).isEqualTo("Sesion_Caja");
+        assertThat(registro.id_registro()).isEqualTo(ID_SESION);
+        assertThat(registro.detalle()).isEqualTo("Se recountó el efectivo");
+        assertThat(registro.cambios()).containsEntry("declarado_efectivo",
+                Map.of("anterior", new BigDecimal("900.00"), "nuevo", new BigDecimal("1000.00")));
+        assertThat(registro.cambios()).containsEntry("observaciones",
+                Map.of("anterior", "Faltaron $100", "nuevo", "Corrección verificada"));
+    }
+
+    @Test
+    @DisplayName("Corregir una sesión abierta: falla")
+    void corregir_abierta_falla() {
+        when(sesionCajaRepository.findByIdForUpdate(ID_SESION))
+                .thenReturn(Optional.of(sesion(EstadoSesionCaja.ABIERTA)));
+
+        assertThatThrownBy(() -> cajaService.corregir(ID_SESION,
+                new CorreccionCierreDTO(BigDecimal.ZERO, BigDecimal.ZERO, null, "Motivo")))
+                .isInstanceOf(OperacionNoPermitidaException.class)
+                .hasMessageContaining("todavía no está cerrada");
+        verifyNoInteractions(cierreCajaDetalleRepository, auditoriaService);
     }
 
     // ============================ CONSULTAS ============================

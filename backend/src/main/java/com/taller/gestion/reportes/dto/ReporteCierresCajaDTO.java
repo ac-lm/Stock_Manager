@@ -79,6 +79,7 @@ public record ReporteCierresCajaDTO(
         columnas.add(new ColumnaExportable("Cerró", TipoDatoExportable.TEXTO));
         columnas.add(new ColumnaExportable("Monto inicial", TipoDatoExportable.DECIMAL));
         columnas.add(new ColumnaExportable("Estado", TipoDatoExportable.TEXTO));
+        columnas.add(new ColumnaExportable("Corregida", TipoDatoExportable.TEXTO));
         for (String medio : medios) {
             columnas.add(new ColumnaExportable("Esperado " + medio, TipoDatoExportable.DECIMAL));
             columnas.add(new ColumnaExportable("Declarado " + medio, TipoDatoExportable.DECIMAL));
@@ -102,6 +103,7 @@ public record ReporteCierresCajaDTO(
                     valores.add(fila.cerro());
                     valores.add(fila.montoInicial());
                     valores.add(fila.estado().name());
+                    valores.add(fila.corregida() ? "Sí" : "No");
                     for (String medio : medios) {
                         valores.addAll(valoresMedio(fila.valoresPorMedio().get(medio)));
                     }
@@ -120,6 +122,7 @@ public record ReporteCierresCajaDTO(
         // "Monto inicial" es una columna decimal: no puede llevar texto vacío.
         valores.add(CERO);
         valores.add(""); // Estado
+        valores.add(""); // Corregida
         for (String medio : medios) {
             valores.addAll(valoresMedio(totales.porMedio().get(medio)));
         }

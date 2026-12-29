@@ -61,22 +61,26 @@ public class ReporteStockActualService {
 
     private StockActualFilaDTO aFila(ResumenStockActual resumen) {
         BigDecimal stock = normalizar(resumen.stockActual());
-        if (TipoArticuloStock.PRODUCTO.name().equals(resumen.tipo())) {
-            // Producto no tiene stock_minimo ni unidad: N/A y nunca se marca como bajo mínimo.
-            return new StockActualFilaDTO(
-                    resumen.idArticulo(), TipoArticuloStock.PRODUCTO, resumen.nombre(),
-                    resumen.categoria(), null, stock, null, null, false);
-        }
-
         // Insumo sin mínimo cargado: 0, igual que hace StockService.
-        int minimo = resumen.stockMinimo() == null ? 0 : resumen.stockMinimo();
+        // Producto sin mínimo: N/A y nunca se marca como bajo mínimo.
+        Integer minimo = resumen.stockMinimo();
+        if (minimo == null) {
+            if (TipoArticuloStock.PRODUCTO.name().equals(resumen.tipo())) {
+                return new StockActualFilaDTO(
+                        resumen.idArticulo(), TipoArticuloStock.PRODUCTO, resumen.nombre(),
+                        resumen.categoria(), resumen.unidad(), stock, null, null, false);
+            }
+            return new StockActualFilaDTO(
+                    resumen.idArticulo(), TipoArticuloStock.INSUMO, resumen.nombre(),
+                    null, resumen.unidad(), stock, 0, BigDecimal.ZERO.setScale(3), false);
+        }
         BigDecimal minimoDecimal = BigDecimal.valueOf(minimo);
         BigDecimal falta = minimoDecimal.subtract(stock)
                 .max(BigDecimal.ZERO)
                 .setScale(3, RoundingMode.HALF_UP);
         return new StockActualFilaDTO(
-                resumen.idArticulo(), TipoArticuloStock.INSUMO, resumen.nombre(),
-                null, resumen.unidad(), stock, minimo, falta,
+                resumen.idArticulo(), TipoArticuloStock.valueOf(resumen.tipo()),
+                resumen.nombre(), resumen.categoria(), resumen.unidad(), stock, minimo, falta,
                 stock.compareTo(minimoDecimal) < 0);
     }
 

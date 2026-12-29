@@ -41,6 +41,9 @@ public record CierreCajaFilaDTO(
         @Schema(description = "True cuando la sesión está pendiente de revisión")
         boolean pendiente,
 
+        @Schema(description = "True cuando el cierre fue corregido (CAJA-08)", example = "false")
+        boolean corregida,
+
         @Schema(description = "Valores por medio de pago, con el medio como clave",
                 example = "{\"EFECTIVO\": {...}}")
         Map<String, ValoresMedioPagoCierreDTO> valoresPorMedio

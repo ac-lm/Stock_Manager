@@ -34,11 +34,11 @@ class ReporteVentasPorProductoServiceTest {
 
     private List<ResumenVentasPorProducto> consulta() {
         return List.of(
-                new ResumenVentasPorProducto(1L, "Café", "Bebidas",
+                new ResumenVentasPorProducto(1L, "Café", "Bebidas", null,
                         new BigDecimal("3.000"), new BigDecimal("150.00")),
-                new ResumenVentasPorProducto(2L, "Torta", "Repostería",
+                new ResumenVentasPorProducto(2L, "Torta", "Repostería", null,
                         new BigDecimal("2.000"), new BigDecimal("300.00")),
-                new ResumenVentasPorProducto(3L, "Mate", "Bebidas",
+                new ResumenVentasPorProducto(3L, "Mate", "Bebidas", null,
                         new BigDecimal("1.000"), new BigDecimal("320.00")));
     }
 
@@ -102,11 +102,12 @@ class ReporteVentasPorProductoServiceTest {
         assertThat(reporte.totales().totalVendido()).isEqualByComparingTo("770.00");
         assertThat(reporte.totales().productos()).isEqualTo(3);
         assertThat(reporte.columnas()).extracting("titulo")
-                .containsExactly("Producto", "Categoría", "Cantidad vendida", "Total vendido");
+                .containsExactly("Producto", "Categoría", "Unidad de venta",
+                        "Cantidad vendida", "Total vendido");
         assertThat(reporte.filasExportables().get(0)).containsExactly(
-                "Café", "Bebidas", new BigDecimal("3.000"), new BigDecimal("150.00"));
+                "Café", "Bebidas", null, new BigDecimal("3.000"), new BigDecimal("150.00"));
         assertThat(reporte.totalesExportables()).containsExactly(
-                "Totales", "", new BigDecimal("6.000"), new BigDecimal("770.00"));
+                "Totales", "", null, new BigDecimal("6.000"), new BigDecimal("770.00"));
         assertThat(reporte.descripcionFiltros()).isEqualTo("Top 10 por total vendido");
     }
 
@@ -127,6 +128,24 @@ class ReporteVentasPorProductoServiceTest {
     }
 
     @Test
+    @DisplayName("La unidad de venta del producto se propaga a la fila y a la exportación")
+    void unidadVenta_sePropaga() {
+        when(reporteVentasPorProductoRepository.consultar(any(), any(), any(), any()))
+                .thenReturn(List.of(new ResumenVentasPorProducto(
+                        1L, "Café", "Bebidas", "kg",
+                        new BigDecimal("3.000"), new BigDecimal("150.00"))));
+
+        ReporteVentasPorProductoDTO reporte = service.ventasPorProducto(
+                LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31), null, null, 10);
+
+        assertThat(reporte.filas().get(0).unidadVenta()).isEqualTo("kg");
+        assertThat(reporte.columnas()).extracting("titulo")
+                .contains("Unidad de venta");
+        assertThat(reporte.filasExportables().get(0)).containsExactly(
+                "Café", "Bebidas", "kg", new BigDecimal("3.000"), new BigDecimal("150.00"));
+    }
+
+    @Test
     @DisplayName("Sin productos: filas, ranking y totales en cero")
     void sinVentas_devuelveListasVaciasYTotalesEnCero() {
         when(reporteVentasPorProductoRepository.consultar(any(), any(), any(), any()))
@@ -141,6 +160,6 @@ class ReporteVentasPorProductoServiceTest {
         assertThat(reporte.totales().totalVendido()).isEqualByComparingTo("0.00");
         assertThat(reporte.totales().productos()).isZero();
         assertThat(reporte.totalesExportables()).containsExactly(
-                "Totales", "", new BigDecimal("0.000"), new BigDecimal("0.00"));
+                "Totales", "", null, new BigDecimal("0.000"), new BigDecimal("0.00"));
     }
 }

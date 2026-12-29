@@ -78,16 +78,16 @@ Cada ticket es una **rebanada vertical** (consulta, backend y pantalla) que se p
 
 **Criterios de aceptación**
 - [x] Filtros: rango de fechas (obligatorio), producto y categoría.
-- [x] Cada fila muestra producto, categoría, cantidad vendida y total vendido (sin unidad de venta; ver pendiente abajo).
+- [x] Cada fila muestra producto, categoría, unidad de venta, cantidad vendida y total vendido.
 - [x] El total vendido sale de la suma de Detalle_Venta.subtotal de las ventas confirmadas, no del precio actual del catálogo.
-- [ ] Las cantidades se suman solo dentro de la misma unidad: nunca se suman unidades con kilos. **Pendiente:** no existe el campo de unidad de venta (ver decisión abajo).
-- [ ] Se puede ver el total separado entre productos que se venden por unidad y por peso. **Pendiente:** idem.
+- [x] Las cantidades se suman solo dentro de la misma unidad: nunca se suman unidades con kilos.
+- [x] Se puede ver el total separado entre productos que se venden por unidad y por peso.
 - [x] Ranking de los N más vendidos por total vendido (N elegible, por defecto 10), con gráfico de barras horizontales.
 - [x] Exporta con lo de REP-02.
 
 **Decisiones aplicadas:** la categoría se toma de `Producto.categoria` (no hay entidad ni tabla Categoría). El ranking ordena por total vendido y desempata por nombre; el tope N lo elige el usuario en la pantalla (5, 10, 20 o 50; por defecto 10) y no achica la tabla, que muestra todos los productos con ventas. La exportación genera la tabla completa con el contrato de REP-02; el ranking es un subconjunto ordenado de esas mismas filas y se describe en el encabezado del archivo (`Top N por total vendido`). Identificador de exportación: `ventas-por-producto`.
 
-**Pendiente documentado (unidad de venta):** el ticket pedía mostrar la unidad de venta y separar los totales entre productos que se venden por unidad y por peso. Hoy `Producto` no tiene un campo `unidad_venta`: la decisión de negocio dice que cada producto se vende de una sola forma, pero ese dato nunca se guardó en la base. Por decisión de Mayra (26/11/2026) se omite ese desglose en esta entrega y queda pendiente hasta que Catálogo agregue la columna con su migración. No se infiere de los decimales de `Detalle_Venta.cantidad`, porque un kilo vendido en número entero daría un resultado falso.
+**Unidad de venta (CATÁLOGO agregó `Producto.unidad_venta`):** cada fila muestra la unidad de venta del producto (`Producto.unidad_venta`, texto libre; sin columna se muestra `—`). Como cada producto se vende de una sola forma, las filas del reporte quedan separadas por unidad y las cantidades nunca se suman entre unidades distintas: el total de la tabla y de la exportación suma todas las filas, pero cada fila conserva su propia unidad y cantidad.
 
 **Tablas:** Detalle_Venta, Venta, Producto (solo lectura). No hay tabla Categoría: la categoría es `Producto.categoria`.
 
@@ -169,14 +169,14 @@ Cada ticket es una **rebanada vertical** (consulta, backend y pantalla) que se p
 - [x] Cada fila muestra la sesión: fecha y hora de apertura y cierre, quién abrió y quién cerró, monto inicial, esperado, declarado y diferencia por medio de pago, y estado.
 - [x] Totales del período por medio de pago: ingresos, egresos, faltantes y sobrantes.
 - [x] Resalta las sesiones en pendiente de revisión.
-- [ ] Si un cierre tuvo una corrección, muestra el valor vigente y marca que fue corregido. **Pendiente:** hoy se muestra el valor vigente, pero no hay marca de "corregido" (ver pendiente abajo).
+- [x] Si un cierre tuvo una corrección, muestra el valor vigente y marca que fue corregido.
 - [x] Gráfico de barras de la diferencia de cada sesión (negativas y positivas).
 - [x] Exporta con lo de REP-02 (Excel, CSV y PDF, con los mismos filtros).
 - [x] Solo administradores: el backend responde 403 al vendedor.
 
 **Decisiones aplicadas (Mayra, 27/11/2026):** el período se filtra por `Sesion_Caja.fecha_apertura`, con fechas inclusivas, y solo entran `CERRADA` y `PENDIENTE_REVISION`; las `ABIERTA` quedan fuera porque no tienen cierre ni declarado. Esperado, declarado y diferencia se toman de los valores vigentes en `Cierre_Caja_Detalle` (`diferencia = declarado - esperado`, con dos decimales). Ingresos y egresos salen de `Movimiento_Caja` agrupados por `tipo` y `medio_pago`; `ANULACION` se registró como `EGRESO`, así que cuenta como egreso y **no se filtra por `Venta.estado`** (ADR 0002: la anulación se contabiliza en la sesión en que se hizo, no se reescribe la sesión original). El monto inicial no cuenta como ingreso ni egreso. Faltante es la diferencia negativa en valor absoluto y sobrante la positiva; se suman por separado, no se netean. El selector de usuario incluye inactivos (se cargan todos, sin paginar) y filtra por quien cerró (`id_usuario_cierre`). El filtro de medio de pago acota las columnas y los totales, pero **no saca sesiones**: las que no tienen ese medio muestran cero. La exportación reutiliza REP‑02 con id `cierres-caja` y nombre `cierres-caja_<desde>_<hasta>.<ext>`; lleva la tabla con fila de totales y no incluye el gráfico. El gráfico de la pantalla muestra una barra por sesión: faltantes hacia abajo (rojo) y sobrantes hacia arriba (verde), con las pendientes de revisión resaltadas también en la tabla.
 
-**Pendiente documentado (marca de "corregido"):** CAJA‑08 (corregir un cierre) todavía no está implementada: no hay flag, fecha, usuario ni endpoint de corrección, y `CORRECCION_CAJA` existe en `AccionAuditoria` pero no se usa. Por decisión de Mayra (27/11/2026) el reporte muestra el valor vigente guardado en `Cierre_Caja_Detalle` y **no infiere correcciones desde Auditoría**. Cuando CAJA‑08 agregue el dato, se podrá marcar la fila como corregida sin tocar este reporte.
+**Marca de "corregida" (CAJA-08):** el reporte lee el flag `Sesion_Caja.corregida` (el valor vigente de los detalles, sin inferir nada desde Auditoría) y muestra la columna "Corregida" (Sí/No) en la tabla y en la exportación.
 
 **Tablas:** Sesion_Caja, Cierre_Caja_Detalle, Movimiento_Caja, Usuario (solo lectura). No se agregaron tablas ni columnas; no se modificó el módulo Caja.
 
@@ -201,7 +201,7 @@ Cada ticket es una **rebanada vertical** (consulta, backend y pantalla) que se p
 
 **Decisiones aplicadas (Mayra, 27/11/2026):** es una foto sin rango de fechas: el día se toma del `Clock` del taller (`America/Argentina/Buenos_Aires`, inyectable en tests). Un insumo con mínimo `null` usa `0`, igual que `StockService`, y "bajo mínimo" es `stock < mínimo` estricto. Los productos no tienen mínimo ni unidad: se muestra `—`/N/A, nunca se marcan como "bajo mínimo" y quedan como pendiente (ver abajo). Los insumos no tienen categoría: con "Todas" aparecen con `—`; al elegir una categoría se filtran solo los productos, se ocultan los insumos y la pantalla lo avisa. La tabla incluye `Tipo` y `Categoría` para que se entienda el filtro, ordenada por tipo y nombre. "Falta para el mínimo" es `max(mínimo − stock, 0)`: `0` cuando no falta y `—` si el mínimo es N/A; el gráfico solo incluye los bajo mínimo y los ordena por mayor falta. No se suman stocks de unidades distintas. La exportación reutiliza REP‑02 con id `stock-actual`: como el contrato compartido exige `desde()`/`hasta()`, ambos valen hoy y el nombre es `stock-actual_<hoy>_<hoy>.<ext>`; la línea "Foto al …" va en la descripción de filtros, junto a "Desde/Hasta" que REP‑02 siempre imprime. La fila de totales del archivo no suma stocks: solo indica la cantidad de artículos; los valores N/A numéricos quedan vacíos en el archivo (en pantalla se muestra `—`).
 
-**Pendiente documentado (mínimo y unidad de Producto):** igual que en REP‑03, `Producto` no tiene `stock_minimo` ni `unidad_venta`. No se infiere el mínimo desde los movimientos ni se agrega la columna desde Reportes: se muestra N/A y el artículo nunca entra en "bajo mínimo". Cuando Catálogo agregue ambos campos con su migración, se podrán completar la columna de mínimo, la de unidad y el cálculo de falta para productos sin cambiar el contrato del reporte.
+**Mínimo y unidad de Producto (CATÁLOGO agregó `Producto.unidad_venta` y `Producto.stock_minimo`):** los productos usan su `unidad_venta` como unidad y su `stock_minimo` como mínimo. Si la columna sigue null, se muestra N/A y el artículo nunca entra en "bajo mínimo", igual que un insumo sin mínimo cargado (que se trata como 0). La falta para el mínimo se calcula con el máximo(mínimo − stock, 0) para los productos que tengan mínimo cargado.
 
 **Tablas:** Producto, Insumo (solo lectura). No se agregaron tablas ni columnas; no se modificó el módulo Stock ni Catálogo.
 

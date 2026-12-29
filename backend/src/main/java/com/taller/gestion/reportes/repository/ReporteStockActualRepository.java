@@ -31,9 +31,9 @@ public class ReporteStockActualRepository {
             partes.add("""
                     SELECT 'PRODUCTO' AS tipo, p.id_producto AS id_articulo, p.nombre,
                            p.categoria AS categoria,
-                           CAST(NULL AS varchar(50)) AS unidad,
+                           p.unidad_venta AS unidad,
                            COALESCE(p.stock_actual, 0) AS stock_actual,
-                           CAST(NULL AS integer) AS stock_minimo
+                           p.stock_minimo AS stock_minimo
                     FROM Producto p
                     """ + (categoria == null ? "" : "WHERE p.categoria = :categoria\n"));
         }

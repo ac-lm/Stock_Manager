@@ -110,6 +110,7 @@ public class ReporteCierresCajaService {
                     normalizar(sesion.montoInicial()),
                     sesion.estado(),
                     sesion.estado() == EstadoSesionCaja.PENDIENTE_REVISION,
+                    sesion.corregida(),
                     Map.copyOf(valores)));
             for (String nombre : medios) {
                 totalesPorMedio.put(nombre,

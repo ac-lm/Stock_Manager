@@ -7,6 +7,7 @@ public record ResumenVentasPorProducto(
         Long idProducto,
         String nombre,
         String categoria,
+        String unidadVenta,
         BigDecimal cantidadVendida,
         BigDecimal totalVendido
 ) {

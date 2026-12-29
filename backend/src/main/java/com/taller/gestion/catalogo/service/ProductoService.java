@@ -64,6 +64,8 @@ public class ProductoService {
         producto.setPrecio(dto.precio() != null ? dto.precio() : BigDecimal.ZERO);
         producto.setStockActual(BigDecimal.ZERO);
         producto.setCategoria(dto.categoria());
+        producto.setUnidadVenta(validarUnidadVenta(dto.unidadVenta()));
+        producto.setStockMinimo(validarStockMinimo(dto.stockMinimo()));
 
         Producto guardado = productoRepository.save(producto);
         if (stockInicial.compareTo(BigDecimal.ZERO) > 0) {
@@ -94,6 +96,8 @@ public class ProductoService {
         if (dto.categoria() != null) {
             producto.setCategoria(dto.categoria());
         }
+        producto.setUnidadVenta(validarUnidadVenta(dto.unidadVenta()));
+        producto.setStockMinimo(validarStockMinimo(dto.stockMinimo()));
 
         return mapearAResponse(productoRepository.save(producto));
     }
@@ -112,13 +116,33 @@ public class ProductoService {
         }
     }
 
+    private String validarUnidadVenta(String unidadVenta) {
+        if (unidadVenta == null || unidadVenta.isBlank()) {
+            return null;
+        }
+        String limpia = unidadVenta.trim();
+        if (limpia.length() > 50) {
+            throw new DatosInvalidosException("La unidad de venta no puede superar los 50 caracteres");
+        }
+        return limpia;
+    }
+
+    private BigDecimal validarStockMinimo(BigDecimal stockMinimo) {
+        if (stockMinimo != null && stockMinimo.compareTo(BigDecimal.ZERO) < 0) {
+            throw new DatosInvalidosException("El stock mínimo no puede ser negativo");
+        }
+        return stockMinimo;
+    }
+
     private ProductoResponseDTO mapearAResponse(Producto producto) {
         return new ProductoResponseDTO(
                 producto.getId_producto(),
                 producto.getNombre(),
                 producto.getPrecio(),
                 producto.getStockActual(),
-                producto.getCategoria()
+                producto.getCategoria(),
+                producto.getUnidadVenta(),
+                producto.getStockMinimo()
         );
     }
 }

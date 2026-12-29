@@ -1,8 +1,12 @@
 package com.taller.gestion.caja.service;
 
+import com.taller.gestion.auditoria.dto.AuditoriaCreateDTO;
+import com.taller.gestion.auditoria.entity.AccionAuditoria;
+import com.taller.gestion.auditoria.service.AuditoriaService;
 import com.taller.gestion.caja.dto.AbrirCajaDTO;
 import com.taller.gestion.caja.dto.CajaActualDTO;
 import com.taller.gestion.caja.dto.CerrarCajaDTO;
+import com.taller.gestion.caja.dto.CorreccionCierreDTO;
 import com.taller.gestion.caja.dto.MovimientoCajaCreateDTO;
 import com.taller.gestion.caja.dto.MovimientoCajaResponseDTO;
 import com.taller.gestion.caja.dto.RevisionCajaDTO;
@@ -37,7 +41,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -57,6 +63,7 @@ public class CajaService {
     private final CierreCajaDetalleRepository cierreCajaDetalleRepository;
     private final UsuarioService usuarioService;
     private final JdbcTemplate jdbcTemplate;
+    private final AuditoriaService auditoriaService;
 
     @Transactional(readOnly = true)
     public CajaActualDTO actual() {
@@ -263,6 +270,65 @@ public class CajaService {
         return mapearSesion(sesionCajaRepository.save(sesion));
     }
 
+    /**
+     * Corrección de cierre (CAJA-08, solo administradores). Reemplaza los declarados y la
+     * observación, recalcula diferencias y totales a partir del esperado ya guardado y deja
+     * constancia en auditoría con el valor anterior y el nuevo y el motivo. Los movimientos,
+     * el estado y el esperado no se modifican; se puede corregir más de una vez y queda la
+     * marca de la última corrección.
+     */
+    @Transactional
+    public SesionCajaResponseDTO corregir(Long id_sesion, CorreccionCierreDTO dto) {
+        SesionCaja sesion = obtenerSesionParaEscritura(id_sesion);
+        if (sesion.getEstado() == EstadoSesionCaja.ABIERTA) {
+            throw new OperacionNoPermitidaException("La sesión todavía no está cerrada");
+        }
+
+        List<CierreCajaDetalle> detalles = cierreCajaDetalleRepository.listarPorSesion(id_sesion);
+        CierreCajaDetalle efectivo = buscarDetalle(detalles, MedioPago.EFECTIVO, id_sesion);
+        CierreCajaDetalle transferencia = buscarDetalle(
+                detalles, MedioPago.TRANSFERENCIA, id_sesion);
+
+        BigDecimal declaradoEfectivo = normalizarMonto(dto.declaradoEfectivo());
+        BigDecimal declaradoTransferencia = normalizarMonto(dto.declaradoTransferencia());
+        String observaciones = limpiar(dto.observaciones());
+
+        Map<String, Object> cambios = new LinkedHashMap<>();
+        cambios.put("declarado_efectivo",
+                cambio(efectivo.getTotalDeclarado(), declaradoEfectivo));
+        cambios.put("declarado_transferencia",
+                cambio(transferencia.getTotalDeclarado(), declaradoTransferencia));
+        cambios.put("observaciones", cambio(sesion.getObservaciones(), observaciones));
+
+        efectivo.setTotalDeclarado(declaradoEfectivo);
+        efectivo.setDiferencia(normalizarMonto(
+                declaradoEfectivo.subtract(efectivo.getTotalEsperado())));
+        transferencia.setTotalDeclarado(declaradoTransferencia);
+        transferencia.setDiferencia(normalizarMonto(
+                declaradoTransferencia.subtract(transferencia.getTotalEsperado())));
+        cierreCajaDetalleRepository.save(efectivo);
+        cierreCajaDetalleRepository.save(transferencia);
+
+        BigDecimal totalEsperado = normalizarMonto(
+                efectivo.getTotalEsperado().add(transferencia.getTotalEsperado()));
+        BigDecimal totalDeclarado = normalizarMonto(declaradoEfectivo.add(declaradoTransferencia));
+        sesion.setTotalEsperado(totalEsperado);
+        sesion.setTotalDeclarado(totalDeclarado);
+        sesion.setDiferencia(normalizarMonto(totalDeclarado.subtract(totalEsperado)));
+        sesion.setObservaciones(observaciones);
+        sesion.setCorregida(true);
+        sesion.setUsuarioCorrecion(usuarioService.obtenerAutenticado());
+        sesion.setFechaCorrecion(LocalDateTime.now());
+        sesion.setMotivoCorrecion(dto.motivo().trim());
+        SesionCaja guardada = sesionCajaRepository.save(sesion);
+
+        auditoriaService.crear(new AuditoriaCreateDTO(
+                AccionAuditoria.CORRECCION_CAJA, "Sesion_Caja", guardada.getId_sesion(),
+                cambios, dto.motivo().trim(), null));
+
+        return mapearSesion(guardada);
+    }
+
     @Transactional(readOnly = true)
     public Page<SesionCajaResponseDTO> listar(
             EstadoSesionCaja estado,
@@ -403,7 +469,14 @@ public class CajaService {
                 sesion.getUsuarioRevision() != null
                         ? sesion.getUsuarioRevision().getNombre() : null,
                 sesion.getFechaRevision(),
-                sesion.getObservacionRevision());
+                sesion.getObservacionRevision(),
+                Boolean.TRUE.equals(sesion.getCorregida()),
+                sesion.getUsuarioCorrecion() != null
+                        ? sesion.getUsuarioCorrecion().getId_usuario() : null,
+                sesion.getUsuarioCorrecion() != null
+                        ? sesion.getUsuarioCorrecion().getNombre() : null,
+                sesion.getFechaCorrecion(),
+                sesion.getMotivoCorrecion());
     }
 
     private MovimientoCajaResponseDTO mapearMovimiento(MovimientoCaja movimiento) {
@@ -436,6 +509,22 @@ public class CajaService {
         detalle.setTotalDeclarado(declarado);
         detalle.setDiferencia(diferencia);
         cierreCajaDetalleRepository.save(detalle);
+    }
+
+    private CierreCajaDetalle buscarDetalle(
+            List<CierreCajaDetalle> detalles, MedioPago medioPago, Long id_sesion) {
+        return detalles.stream()
+                .filter(detalle -> detalle.getId().getMedioPago() == medioPago)
+                .findFirst()
+                .orElseThrow(() -> new OperacionNoPermitidaException(
+                        "La sesión " + id_sesion + " no tiene detalle de cierre para " + medioPago));
+    }
+
+    private Map<String, Object> cambio(Object anterior, Object nuevo) {
+        Map<String, Object> par = new LinkedHashMap<>();
+        par.put("anterior", anterior);
+        par.put("nuevo", nuevo);
+        return par;
     }
 
     private void bloquearApertura() {

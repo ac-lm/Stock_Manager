@@ -64,7 +64,7 @@ class ReporteCierresCajaControllerTest {
                 12L, LocalDate.of(2026, 10, 1), LocalTime.of(9, 0),
                 LocalDate.of(2026, 10, 1), LocalTime.of(17, 0),
                 "Ana", "Luis", new BigDecimal("50.00"), EstadoSesionCaja.CERRADA,
-                false, Map.of("EFECTIVO", valores));
+                false, false, Map.of("EFECTIVO", valores));
         return new ReporteCierresCajaDTO(
                 LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 3), 7L, "TODOS", "EFECTIVO",
                 List.of("EFECTIVO"), List.of(fila),

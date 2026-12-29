@@ -39,6 +39,7 @@ public record ReporteVentasPorProductoDTO(
     private static final List<ColumnaExportable> COLUMNAS = List.of(
             new ColumnaExportable("Producto", TipoDatoExportable.TEXTO),
             new ColumnaExportable("Categoría", TipoDatoExportable.TEXTO),
+            new ColumnaExportable("Unidad de venta", TipoDatoExportable.TEXTO),
             new ColumnaExportable("Cantidad vendida", TipoDatoExportable.DECIMAL),
             new ColumnaExportable("Total vendido", TipoDatoExportable.DECIMAL));
 
@@ -73,13 +74,15 @@ public record ReporteVentasPorProductoDTO(
     @Override
     public List<List<Object>> filasExportables() {
         return filas.stream()
-                .map(fila -> List.<Object>of(fila.producto(), fila.categoria(),
-                        fila.cantidadVendida(), fila.totalVendido()))
+                .map(fila -> java.util.Arrays.<Object>asList(
+                        fila.producto(), fila.categoria(),
+                        fila.unidadVenta(), fila.cantidadVendida(), fila.totalVendido()))
                 .toList();
     }
 
     @Override
     public List<Object> totalesExportables() {
-        return List.of("Totales", "", totales.cantidadVendida(), totales.totalVendido());
+        return java.util.Arrays.<Object>asList("Totales", "", null,
+                totales.cantidadVendida(), totales.totalVendido());
     }
 }

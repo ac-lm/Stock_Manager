@@ -20,7 +20,7 @@ public record StockActualFilaDTO(
                 nullable = true)
         String categoria,
 
-        @Schema(description = "Unidad de medida del insumo; los productos no tienen unidad",
+        @Schema(description = "Unidad de venta del producto o unidad de medida del insumo",
                 nullable = true)
         String unidad,
 

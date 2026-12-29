@@ -13,6 +13,7 @@ import CajaRevisionPage from './pages/CajaRevisionPage'
 import IncidenciasPage from './pages/IncidenciasPage'
 import InsumosPage from './pages/InsumosPage'
 import LoginPage from './pages/LoginPage'
+import PreciosTipoClientePage from './pages/PreciosTipoClientePage'
 import ProductosPage from './pages/ProductosPage'
 import StockInsumosPage from './pages/StockInsumosPage'
 import StockProductosPage from './pages/StockProductosPage'
@@ -55,6 +56,7 @@ function AppShell() {
             <Route path="/proveedores" element={<ProveedoresPage />} />
             <Route path="/clientes" element={<ClientesPage />} />
             <Route path="/ventas" element={<VentasPage />} />
+            <Route path="/ventas/precios" element={<PreciosTipoClientePage />} />
             <Route path="/caja" element={<CajaPage />} />
             <Route path="/caja/historial" element={<CajaHistorialPage />} />
             <Route element={<RutaProtegida soloAdmin />}>

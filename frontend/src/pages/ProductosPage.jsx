@@ -8,6 +8,8 @@ const FORM_VACIO = {
   categoria: '',
   precio: '0',
   stockActual: '0',
+  unidadVenta: '',
+  stockMinimo: '',
 }
 
 const ASIGNACION_VACIA = {
@@ -93,6 +95,8 @@ function ProductosPage() {
       categoria: producto.categoria ?? '',
       precio: String(producto.precio ?? 0),
       stockActual: '0',
+      unidadVenta: producto.unidadVenta ?? '',
+      stockMinimo: producto.stockMinimo != null ? String(producto.stockMinimo) : '',
     })
     setError(null)
     setMensaje(null)
@@ -112,6 +116,8 @@ function ProductosPage() {
       nombre: form.nombre.trim(),
       categoria: form.categoria.trim(),
       precio: Number(form.precio || 0),
+      unidadVenta: form.unidadVenta.trim() || null,
+      stockMinimo: form.stockMinimo === '' ? null : Number(form.stockMinimo),
       // El stock solo se carga en el alta; en la edición se ajusta desde /stock/productos.
       ...(editando ? {} : { stockActual: Number(form.stockActual || 0) }),
     }
@@ -280,14 +286,16 @@ function ProductosPage() {
                 <th>Nombre</th>
                 <th>Categoría</th>
                 <th>Precio</th>
+                <th>Unidad</th>
                 <th>Stock actual</th>
+                <th>Stock mínimo</th>
                 <th className="table-actions">Acciones</th>
               </tr>
             </thead>
             <tbody>
               {!cargando && productos.length === 0 && (
                 <tr>
-                  <td colSpan="5" className="empty-state">
+                  <td colSpan="7" className="empty-state">
                     No hay productos cargados todavía.
                   </td>
                 </tr>
@@ -297,7 +305,13 @@ function ProductosPage() {
                   <td data-label="Nombre">{producto.nombre}</td>
                   <td data-label="Categoría">{producto.categoria}</td>
                   <td data-label="Precio">{formatearMonto(producto.precio)}</td>
+                  <td data-label="Unidad">{producto.unidadVenta || '—'}</td>
                   <td data-label="Stock actual">{formatoNumero(producto.stockActual, 3)}</td>
+                  <td data-label="Stock mínimo">
+                    {producto.stockMinimo != null
+                      ? formatoNumero(producto.stockMinimo, 3)
+                      : '—'}
+                  </td>
                   <td className="table-actions" data-label="Acciones">
                     <button
                       type="button"
@@ -371,6 +385,32 @@ function ProductosPage() {
                   value={form.precio}
                   onChange={cambiarCampo('precio')}
                 />
+              </label>
+
+              <label className="field">
+                <span>Unidad de venta</span>
+                <input
+                  type="text"
+                  value={form.unidadVenta}
+                  onChange={cambiarCampo('unidadVenta')}
+                  maxLength="50"
+                  placeholder="unidades, kg, docenas..."
+                />
+                <small className="field-help">Opcional; texto libre.</small>
+              </label>
+            </div>
+
+            <div className="form-row">
+              <label className="field">
+                <span>Stock mínimo</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.001"
+                  value={form.stockMinimo}
+                  onChange={cambiarCampo('stockMinimo')}
+                />
+                <small className="field-help">Opcional; admite fracciones para peso.</small>
               </label>
 
               {!editando && (

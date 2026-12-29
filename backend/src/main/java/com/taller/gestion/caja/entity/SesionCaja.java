@@ -91,4 +91,18 @@ public class SesionCaja {
 
     @Column(name = "observacion_revision", length = 150)
     private String observacionRevision;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_usuario_correcion")
+    private Usuario usuarioCorrecion;
+
+    /** Nullable para las sesiones creadas antes de CAJA-08; se trata como false. */
+    @Column(name = "corregida", columnDefinition = "boolean default false")
+    private Boolean corregida;
+
+    @Column(name = "fecha_correcion")
+    private LocalDateTime fechaCorrecion;
+
+    @Column(name = "motivo_correcion", length = 150)
+    private String motivoCorrecion;
 }

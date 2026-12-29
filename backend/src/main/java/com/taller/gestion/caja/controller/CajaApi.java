@@ -3,6 +3,7 @@ package com.taller.gestion.caja.controller;
 import com.taller.gestion.caja.dto.AbrirCajaDTO;
 import com.taller.gestion.caja.dto.CajaActualDTO;
 import com.taller.gestion.caja.dto.CerrarCajaDTO;
+import com.taller.gestion.caja.dto.CorreccionCierreDTO;
 import com.taller.gestion.caja.dto.MovimientoCajaCreateDTO;
 import com.taller.gestion.caja.dto.MovimientoCajaResponseDTO;
 import com.taller.gestion.caja.dto.RevisionCajaDTO;
@@ -25,10 +26,10 @@ import org.springframework.http.ResponseEntity;
 import java.time.LocalDate;
 
 @Tag(name = "Caja",
-        description = "Apertura, egresos, cierre, revisión e historial de las sesiones de caja. "
-                + "Hay una sola caja: nunca puede haber dos sesiones abiertas al mismo tiempo. "
-                + "Los vendedores operan y consultan; solo un administrador revisa las sesiones "
-                + "con diferencia.")
+        description = "Apertura, egresos, cierre, revisión, corrección e historial de las "
+                + "sesiones de caja. Hay una sola caja: nunca puede haber dos sesiones abiertas "
+                + "al mismo tiempo. Los vendedores operan y consultan; solo un administrador "
+                + "revisa las sesiones con diferencia y corrige cierres.")
 public interface CajaApi {
 
     @Operation(summary = "Ver la caja actual",
@@ -105,6 +106,26 @@ public interface CajaApi {
     SesionCajaResponseDTO revisar(
             @Parameter(description = "Id de la sesión de caja", example = "1") Long id_sesion,
             RevisionCajaDTO dto);
+
+    @Operation(summary = "Corregir el cierre de una sesión",
+            description = "Solo administradores. Reemplaza los declarados por medio de pago y la "
+                    + "observación, recalcula diferencias y totales sin tocar los movimientos, y "
+                    + "registra la corrección en auditoría con el motivo, el valor anterior y el "
+                    + "nuevo. El motivo es obligatorio.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Cierre corregido"),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos o falta el motivo",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "403", description = "El usuario no es administrador",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "No existe la sesión",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "La sesión no está cerrada",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    SesionCajaResponseDTO corregir(
+            @Parameter(description = "Id de la sesión de caja", example = "1") Long id_sesion,
+            CorreccionCierreDTO dto);
 
     @Operation(summary = "Historial de sesiones",
             description = "Filtra por rango de fechas de apertura, estado y usuario. El filtro "

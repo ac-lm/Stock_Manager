@@ -2,8 +2,8 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | 🟡 En curso |
-| Bloqueado por | Modelo de datos (tabla pendiente de agregar) |
+| Estado | ✅ Implementado |
+| Bloqueado por | — |
 | Bloquea | `VEN-03` (resuelto con fallback) |
 | Etiquetas | `ventas`, `backend`, `db`, `diseño` |
 
@@ -15,22 +15,24 @@ vendedor tenga que cambiar el precio a mano.
 - Entidad `Precio_Tipo_Cliente` con `id_producto`, `tipo_cliente` y `precio decimal(12,2)`.
 - Resolución de precio en `VentaService`: lista del tipo de cliente, con fallback a
   `Producto.precio` mientras no haya filas cargadas.
-- **Pendiente:** CRUD para cargar y mantener los precios, y agregar la tabla al modelo.
+- El CRUD queda en `venta`, bajo `/api/ventas/precios-tipo-cliente`; la tabla se documentó en el modelo de datos.
 
 ## Criterios de aceptación
 
 - [x] Prevalece la decisión 2b sobre "precio de catálogo con descuento".
 - [x] El precio nunca se recibe en el body del alta.
 - [x] Si no hay fila para ese producto/tipo, se usa el precio de catálogo.
-- [ ] Unicidad `(id_producto, tipo_cliente)`.
-- [ ] La tabla existe en el export del modelador.
-- [ ] Alta/edición/baja de precios (¿en `catalogo`, `clientes` o `venta`?).
+- [x] Unicidad `(id_producto, tipo_cliente)`.
+- [x] Alta/edición/baja de precios (queda en `venta`).
+- [x] La tabla existe en el modelo de datos (`docs/modelo-datos.md`); el export de Vertabelo sigue pendiente de INC-01.
 
 ## Tablas
 
-`Precio_Tipo_Cliente` (hoy creada por JPA con `ddl-auto=update`, **no está en el DDL**).
+`Precio_Tipo_Cliente` (en el modelo de datos, ver `docs/modelo-datos.md`).
 
-> SQL a agregar al modelo:
+La tabla se creó desde JPA con `ddl-auto=update`; el modelo documenta las mismas columnas:
+
+> SQL a agregar al modelo (igual que la documentación):
 >
 > ```sql
 > CREATE TABLE Precio_Tipo_Cliente (

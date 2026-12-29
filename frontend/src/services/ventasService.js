@@ -1,6 +1,7 @@
 import { api } from './api.js'
 
 const VENTAS = '/ventas'
+const PRECIOS_TIPO_CLIENTE = `${VENTAS}/precios-tipo-cliente`
 
 function paramsListar({ estado = '', id_cliente = '', desde = '', hasta = '', page = 0, size = 10 } = {}) {
   const params = new URLSearchParams({ page, size })
@@ -21,4 +22,14 @@ export const ventasService = {
   crear: (dto) => api.post(VENTAS, dto),
 
   anular: (id_venta, motivo) => api.put(`${VENTAS}/${id_venta}/anular`, { motivo }),
+
+  listarPreciosTipoCliente: () => api.get(PRECIOS_TIPO_CLIENTE),
+
+  crearPrecioTipoCliente: (dto) => api.post(PRECIOS_TIPO_CLIENTE, dto),
+
+  actualizarPrecioTipoCliente: (id_precio_tipo_cliente, dto) =>
+    api.put(`${PRECIOS_TIPO_CLIENTE}/${id_precio_tipo_cliente}`, dto),
+
+  eliminarPrecioTipoCliente: (id_precio_tipo_cliente) =>
+    api.delete(`${PRECIOS_TIPO_CLIENTE}/${id_precio_tipo_cliente}`),
 }

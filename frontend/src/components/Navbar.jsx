@@ -23,6 +23,7 @@ const MENUS = [
     label: 'Ventas',
     items: [
       { to: '/ventas', label: 'Ventas' },
+      { to: '/ventas/precios', label: 'Lista de precios' },
       { to: '/clientes', label: 'Clientes' },
     ],
   },

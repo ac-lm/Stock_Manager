@@ -16,6 +16,7 @@ public record ResumenSesionCaja(
         String abrio,
         String cerro,
         BigDecimal montoInicial,
-        EstadoSesionCaja estado
+        EstadoSesionCaja estado,
+        boolean corregida
 ) {
 }

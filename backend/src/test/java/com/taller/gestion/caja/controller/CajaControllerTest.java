@@ -3,6 +3,7 @@ package com.taller.gestion.caja.controller;
 import com.taller.gestion.caja.dto.AbrirCajaDTO;
 import com.taller.gestion.caja.dto.CajaActualDTO;
 import com.taller.gestion.caja.dto.CerrarCajaDTO;
+import com.taller.gestion.caja.dto.CorreccionCierreDTO;
 import com.taller.gestion.caja.dto.MovimientoCajaCreateDTO;
 import com.taller.gestion.caja.dto.MovimientoCajaResponseDTO;
 import com.taller.gestion.caja.dto.RevisionCajaDTO;
@@ -98,6 +99,11 @@ class CajaControllerTest {
                 estado,
                 totales(estado),
                 null,
+                null,
+                null,
+                null,
+                null,
+                false,
                 null,
                 null,
                 null,
@@ -314,6 +320,81 @@ class CajaControllerTest {
                                 new RevisionCajaDTO("Se verificó con el banco"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("CERRADA"));
+    }
+
+    // ============================ CORRECCIÓN ============================
+
+    @Test
+    @DisplayName("POST corrección con vendedor: 403")
+    void corregir_vendedor_devuelve403() throws Exception {
+        mockMvc.perform(post("/api/caja/sesiones/1/correccion")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new CorreccionCierreDTO(
+                                new BigDecimal("900.00"),
+                                BigDecimal.ZERO,
+                                null,
+                                "Recountó el efectivo"))))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(cajaService);
+    }
+
+    @Test
+    @DisplayName("POST corrección con administrador: 200 y expone la marca de corregida")
+    @WithMockUser(roles = "ADMINISTRADOR")
+    void corregir_admin() throws Exception {
+        SesionCajaResponseDTO corregida = sesion(EstadoSesionCaja.CERRADA);
+        when(cajaService.corregir(eq(1L), any(CorreccionCierreDTO.class))).thenReturn(corregida);
+
+        mockMvc.perform(post("/api/caja/sesiones/1/correccion")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new CorreccionCierreDTO(
+                                new BigDecimal("900.00"),
+                                new BigDecimal("-20.00"),
+                                "Ajuste verificado",
+                                "Recountó el efectivo con el supervisor"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("CERRADA"))
+                .andExpect(jsonPath("$.corregida").value(false));
+
+        ArgumentCaptor<CorreccionCierreDTO> captor =
+                ArgumentCaptor.forClass(CorreccionCierreDTO.class);
+        verify(cajaService).corregir(eq(1L), captor.capture());
+        assertThat(captor.getValue().motivo()).isEqualTo("Recountó el efectivo con el supervisor");
+        assertThat(captor.getValue().declaradoTransferencia())
+                .isEqualByComparingTo(new BigDecimal("-20.00"));
+    }
+
+    @Test
+    @DisplayName("POST corrección sin motivo: 400 por validación")
+    @WithMockUser(roles = "ADMINISTRADOR")
+    void corregir_sinMotivo_devuelve400() throws Exception {
+        mockMvc.perform(post("/api/caja/sesiones/1/correccion")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new CorreccionCierreDTO(
+                                new BigDecimal("900.00"),
+                                BigDecimal.ZERO,
+                                null,
+                                "   "))))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(cajaService);
+    }
+
+    @Test
+    @DisplayName("POST corrección con efectivo negativo: 400 por validación")
+    @WithMockUser(roles = "ADMINISTRADOR")
+    void corregir_efectivoNegativo_devuelve400() throws Exception {
+        mockMvc.perform(post("/api/caja/sesiones/1/correccion")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new CorreccionCierreDTO(
+                                new BigDecimal("-1.00"),
+                                BigDecimal.ZERO,
+                                null,
+                                "Error de carga"))))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(cajaService);
     }
 
     // ============================ CONSULTAS ============================

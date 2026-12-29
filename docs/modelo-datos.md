@@ -44,6 +44,8 @@ Productos terminados.
 | `precio` | `numeric(12,2)` | not null |
 | `stock_actual` | `numeric(12,3)` | not null |
 | `categoria` | `varchar(50)` | not null |
+| `unidad_venta` | `varchar(50)` | nullable; texto libre (unidades, kg, docenas, etc.) |
+| `stock_minimo` | `numeric(12,3)` | nullable; admite fracciones para productos vendidos por peso |
 
 Al eliminar un producto se eliminan en cascada sus filas de `Producto_Insumo`.
 
@@ -196,6 +198,20 @@ con `ENTRADA`/`DEVOLUCION`, todo en una transacción.
 La baja es lógica (`anulado`). El vínculo entre un egreso de caja y un costo
 (`Movimiento_Caja.id_costo`) queda para CST-05.
 
+### `Precio_Tipo_Cliente` (módulo `venta`)
+
+Precios de catálogo por producto y tipo de cliente. Se usa como precio al vender (decisión 2b);
+mientras no haya fila para el producto y el tipo, la venta usa `Producto.precio`.
+
+| Columna | Tipo | Restricciones |
+|---|---|---|
+| `id_precio_tipo_cliente` | `bigint` | PK, autoincremental |
+| `id_producto` | `bigint` | not null, FK → `Producto` |
+| `tipo_cliente` | `varchar(20)` | not null; `GRAN_CLIENTE`, `CONSUMIDOR_FINAL` o `GENERICO` |
+| `precio` | `numeric(12,2)` | not null, >= 0 |
+
+Unicidad en `(id_producto, tipo_cliente)` (`uk_precio_tipo_cliente`).
+
 ### `Sesion_Caja` (módulo `caja`)
 
 Una sesión de caja es el período entre una apertura y su cierre. Nunca hay dos sesiones
@@ -221,6 +237,10 @@ la transacción de apertura, no con una constraint de base.
 | `observaciones` | `varchar(100)` | nullable; obligatoria si hay diferencia |
 | `fecha_revision` | `timestamp` | nullable; guarda fecha y hora |
 | `observacion_revision` | `varchar(150)` | nullable |
+| `corregida` | `boolean` | default false; marca si el cierre fue corregido (CAJA-08) |
+| `id_usuario_correcion` | `bigint` | nullable; FK → `Usuario`, quién corrigió |
+| `fecha_correcion` | `timestamp` | nullable; guarda fecha y hora |
+| `motivo_correcion` | `varchar(150)` | nullable; motivo obligatorio al corregir |
 
 `PENDIENTE_REVISION` ya no admite movimientos y no bloquea la apertura de la sesión siguiente.
 La revisión solo la puede hacer un administrador y no cambia los montos.

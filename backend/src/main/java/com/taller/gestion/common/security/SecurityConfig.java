@@ -65,10 +65,18 @@ public class SecurityConfig {
                         .requestMatchers("/api/usuarios/**", "/api/costos/**", "/api/tipos-costo/**",
                                 "/api/reportes/**")
                         .hasRole("ADMINISTRADOR")
-                        // Revisar una sesión con diferencia es la única operación de caja
-                        // reservada al administrador.
-                        .requestMatchers(HttpMethod.POST, "/api/caja/sesiones/*/revision")
+                        // Solo un administrador revisa y corrige cierres, y mantiene la lista
+                        // de precios por tipo de cliente (VEN-02).
+                        .requestMatchers(HttpMethod.POST, "/api/caja/sesiones/*/revision",
+                                "/api/caja/sesiones/*/correccion",
+                                "/api/ventas/precios-tipo-cliente")
                         .hasRole("ADMINISTRADOR")
+                        .requestMatchers(HttpMethod.PUT, "/api/ventas/precios-tipo-cliente/*")
+                        .hasRole("ADMINISTRADOR")
+                        .requestMatchers(HttpMethod.DELETE, "/api/ventas/precios-tipo-cliente/*")
+                        .hasRole("ADMINISTRADOR")
+                        .requestMatchers(HttpMethod.GET, "/api/ventas/precios-tipo-cliente")
+                        .authenticated()
                         .requestMatchers("/api/caja/**").authenticated()
                         .requestMatchers("/api/stock/**", "/api/incidencias/**").authenticated()
                         // Swagger queda público para consultar y probar la API.

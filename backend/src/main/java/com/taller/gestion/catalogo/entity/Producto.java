@@ -35,6 +35,14 @@ public class Producto {
     @Column(name = "categoria", length = 50, nullable = false)
     private String categoria;
 
+    /** Texto libre (unidades, kg, docenas, etc.), igual que Insumo.unidadMedida. Nullable para productos existentes. */
+    @Column(name = "unidad_venta", length = 50)
+    private String unidadVenta;
+
+    /** Stock mínimo del producto para alertas; admite fracciones para productos vendidos por peso. */
+    @Column(name = "stock_minimo", precision = 12, scale = 3)
+    private BigDecimal stockMinimo;
+
     // Al eliminar el producto se eliminan sus relaciones con insumos.
     @ToString.Exclude
     @EqualsAndHashCode.Exclude

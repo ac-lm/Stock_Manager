@@ -7,10 +7,14 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface PrecioTipoClienteRepository extends JpaRepository<PrecioTipoCliente, Long> {
+
+    @Query("SELECT p FROM PrecioTipoCliente p ORDER BY p.id_producto, p.tipoCliente")
+    List<PrecioTipoCliente> listarTodos();
 
     /**
      * Se pone @Query porque el campo de la entidad es id_producto (nomenclatura del modelo) y

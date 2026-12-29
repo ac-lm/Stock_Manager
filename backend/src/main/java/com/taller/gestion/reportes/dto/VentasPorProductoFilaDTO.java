@@ -15,6 +15,10 @@ public record VentasPorProductoFilaDTO(
         @Schema(description = "Categoría del producto", example = "Bebidas")
         String categoria,
 
+        @Schema(description = "Unidad de venta del producto; null cuando no hay",
+                example = "unidades", nullable = true)
+        String unidadVenta,
+
         @Schema(description = "Cantidad vendida en el rango, con hasta tres decimales",
                 example = "12.500")
         BigDecimal cantidadVendida,
