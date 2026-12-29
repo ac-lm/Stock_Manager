@@ -104,8 +104,9 @@ public class AuditoriaEntityListener implements PostInsertEventListener,
 
     @Override
     public boolean requiresPostCommitHandling(EntityPersister persister) {
-        // Se escribe en la misma transacción que la operación: si esta se revierte,
-        // también se revierte la fila de auditoría.
+        // El listener corre durante el flush para capturar el estado recién escrito.
+        // AuditoriaService.registrarAutomatico abre su propia transacción (REQUIRES_NEW)
+        // para no re-flushear la sesión de la operación auditada.
         return false;
     }
 

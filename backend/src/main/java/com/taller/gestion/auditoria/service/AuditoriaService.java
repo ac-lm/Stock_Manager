@@ -18,6 +18,7 @@ import org.springframework.security.authentication.AuthenticationTrustResolverIm
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -117,8 +118,17 @@ public class AuditoriaService {
 
     /* ------------- Registro automático (lo usan los listeners, no la API) ------------- */
 
-    /** Lo llama el listener de JPA después de un insert/update/delete de otra entidad. */
-    @Transactional(noRollbackFor = RuntimeException.class)
+    /**
+     * Lo llama el listener de JPA después de un insert/update/delete de otra entidad.
+     *
+     * <p>Se ejecuta en una transacción independiente porque el listener corre durante el
+     * flush de la sesión de Hibernate de la operación de negocio: reutilizar esa sesión
+     * provoca un auto-flush reentrante que vuelve a encolar los inserts pendientes y
+     * termina en {@code duplicate key} (por ejemplo al cerrar caja con dos
+     * {@code CierreCajaDetalle} de clave compuesta). Con {@code REQUIRES_NEW} la fila de
+     * auditoría se escribe en otra sesión y no altera el flush que la disparó.</p>
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = RuntimeException.class)
     public void registrarAutomatico(AccionAuditoria accion, String tabla, Long id_registro,
                                     Map<String, Object> cambios, String detalle) {
         Actor actor = actorDeLaSesion(false);
