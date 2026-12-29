@@ -121,7 +121,8 @@ transacción. Una salida sin saldo suficiente devuelve `409` y no guarda nada: e
 queda negativo. El alta de catálogo con stock genera un movimiento `INICIAL` a través del mismo
 servicio. La anulación de ventas (CAJA-07) revierte las salidas vinculadas a la venta con una
 `ENTRADA`/`DEVOLUCION`, y la resolución de incidencias (INC-07) descuenta el stock con una
-`SALIDA`/`MERMA`; la integración con ingresos de mercadería (`CST-06`) sigue pendiente.
+`SALIDA`/`MERMA`; el ingreso de mercadería (`CST-06`) registra `ENTRADA`/`COMPRA` vinculadas por
+`id_ingreso_mercaderia` y `SALIDA`/`DEVOLUCION` compensatorias al anular.
 
 ### Caja
 
@@ -180,8 +181,9 @@ cd frontend && npm run lint && npm run build
   `VentaService`, con devolución condicional de stock a través de `StockService`.
 - Caja Fase 3: corrección de cierres con auditoría (CAJA-08).
 - Vínculo entre egresos de caja y costos (CST-05).
-- Integraciones pendientes de stock: ingresos de mercadería (`CST-06`). El descuento en ventas
-  (`VEN-10`) y en incidencias (`INC-07`) ya está integrado; `VEN-10` registra sus `SALIDA` con
+- Integración de ingresos de mercadería (`CST-06`): `/api/stock/ingresos/**` confirma cabecera y
+  líneas, actualiza stock vía `StockService` y genera el costo automático de `Insumos` en una
+  transacción. El descuento en ventas (`VEN-10`) y en incidencias (`INC-07`) ya está integrado; `VEN-10` registra sus `SALIDA` con
   `id_venta` para que CAJA-07 las revierta automáticamente, e `INC-07` usa `MERMA` sin
   `id_venta` para que REP-13 las cuente como descartes.
 - Módulos de negocio restantes: pedidos.

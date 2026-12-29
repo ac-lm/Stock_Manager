@@ -7,9 +7,11 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface TipoCostoRepository extends JpaRepository<TipoCosto, Long> {
+    Optional<TipoCosto> findByNombreNormalizado(String nombreNormalizado);
     @Query("SELECT COUNT(t) > 0 FROM TipoCosto t WHERE t.nombreNormalizado = :nombre")
     boolean existsByNombreNormalizado(@Param("nombre") String nombre);
 

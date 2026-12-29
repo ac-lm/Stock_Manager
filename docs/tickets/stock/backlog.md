@@ -4,7 +4,7 @@ Tickets del módulo `stock` escritos como rebanadas verticales. Esta primera tan
 **alcance elegido (opción B del relevamiento)**: núcleo de movimientos con ajuste manual,
 consultas/kardex y pantalla. La única integración incorporada después es CAJA-07 (devolución al
 anular ventas), el descuento en ventas (`VEN-10`) y las mermas de incidencias (`INC-07`);
-sigue pendiente `CST-06`.
+y el ingreso de mercadería con costo automático de insumos (`CST-06`).
 
 **Decisiones vigentes:**
 
@@ -92,7 +92,7 @@ Leyenda de estado: ✅ Hecho · 🟡 En curso · 🟢 Listo · 🔴 Bloqueado.
 | `fecha_hora` | `timestamp` | not null |
 | `observaciones` | `varchar(150)` | nullable |
 | `id_venta` | `bigint` | FK → `Venta`, nullable; salidas por venta (`VEN-10`) y devoluciones por anulación (`CAJA-07`) |
-| `id_ingreso_mercaderia` | `bigint` | nullable; reservado para `CST-06` |
+| `id_ingreso_mercaderia` | `bigint` | nullable; vincula entradas `COMPRA` y compensaciones `DEVOLUCION` con `Ingreso_Mercaderia` |
 
 **Reglas:**
 
@@ -313,8 +313,16 @@ Prueba manual en base limpia:
 
 ## Fuera de alcance de esta tanda
 
-- Ingresos de mercadería y generación automática del costo (`CST-06`).
 - Pedidos, auditoría, reportes y stock negativo.
+- Producción, costo de productos elaborados y tabla/módulo de salidas de mercadería.
+
+> **Integración posterior (`CST-06`):** el ingreso de mercadería se implementó con cabecera
+> (`Ingreso_Mercaderia`) y detalle (`Ingreso_Mercaderia_Detalle`) en `/api/stock/ingresos/**` y
+> `/stock/ingresos`, solo para `ADMINISTRADOR`. Confirma en una transacción los movimientos
+> `ENTRADA`/`COMPRA` vía `StockService` y el costo automático de tipo `Insumos` por el subtotal de
+> líneas de insumo. Los endpoints manuales rechazan `motivo=COMPRA` (`400`). Ver
+> [`../costos/CST-06-costo-desde-ingreso.md`](../costos/CST-06-costo-desde-ingreso.md) y
+> [`../../modelo-datos.md`](../../modelo-datos.md).
 
 ## Conflictos registrados
 

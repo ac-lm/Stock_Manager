@@ -53,9 +53,11 @@ Para correr solo la auditoría de monto:
 > Los tests de repositorio levantan un contenedor PostgreSQL. Al apagar el contenedor, Surefire
 > puede imprimir `Surefire is going to kill self fork JVM`; los tests igualmente pasan.
 
-> El estado ✅ es para el alcance actual. `CST-05` ya tiene tests de integración y `CST-08` quedó
-> cubierto con `CostoAuditoriaIntegrationTest`. Cuando se desbloquee `CST-06` habrá que agregar
-> tests de creación, idempotencia y bloqueo de edición/anulación.
+> El estado ✅ es para el alcance actual. `CST-05` ya tiene tests de integración, `CST-08` quedó
+> cubierto con `CostoAuditoriaIntegrationTest` y `CST-06` cuenta con
+> `IngresoMercaderiaIntegrationTest` e `IngresoMercaderiaRollbackIntegrationTest` (creación,
+> idempotencia por `Idempotency-Key`, bloqueo de edición/anulación, anulación trazable y rollback
+> transaccional).
 
 ## Archivos
 

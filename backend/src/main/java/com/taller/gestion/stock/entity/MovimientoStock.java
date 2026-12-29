@@ -26,7 +26,8 @@ import java.time.LocalDateTime;
  * Trazabilidad de stock. Cada movimiento afecta exactamente un producto o un insumo y es
  * inmutable: las correcciones se registran con otro movimiento. {@code id_venta} vincula las
  * salidas por venta (VEN-10) y las devoluciones por anulación (CAJA-07);
- * {@code id_ingreso_mercaderia} queda reservado para CST-06.
+ * {@code id_ingreso_mercaderia} vincula entradas por compra y compensaciones de anulación
+ * con la cabecera de un ingreso de mercadería (CST-06).
  */
 @Entity
 @Table(name = "Movimiento_Stock")
@@ -74,7 +75,7 @@ public class MovimientoStock {
     @JoinColumn(name = "id_venta")
     private Venta venta;
 
-    // Reservado para CST-06 (no existe todavía la tabla de ingreso de mercadería).
+    // Ingreso de mercadería que originó la entrada COMPRA o la compensación de anulación (CST-06).
     @Column(name = "id_ingreso_mercaderia")
     private Long id_ingreso_mercaderia;
 }

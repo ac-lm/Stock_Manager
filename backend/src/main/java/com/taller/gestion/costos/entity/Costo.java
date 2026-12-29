@@ -31,7 +31,9 @@ public class Costo {
     @Column(name = "monto", precision = 12, scale = 2, nullable = false)
     private BigDecimal monto;
 
-    @Column(name = "fecha_pago", nullable = false)
+    // Nullable para costos automáticos generados por ingreso sin pago registrado.
+    // Los costos manuales siguen exigiendo fecha de pago en DTO/servicio.
+    @Column(name = "fecha_pago")
     private LocalDate fechaPago;
 
     @Column(name = "periodo_mes", nullable = false)
@@ -44,7 +46,7 @@ public class Costo {
     @JoinColumn(name = "id_usuario", nullable = false)
     private Usuario usuario;
 
-    // TODO: pasar a @ManyToOne hacia Ingreso_Mercaderia. Único: un ingreso genera un solo costo
+    // Un ingreso genera como máximo un costo automático (CST-06).
     @Column(name = "id_ingreso_mercaderia", unique = true)
     private Long id_ingreso_mercaderia;
 

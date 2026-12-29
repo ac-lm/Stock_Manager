@@ -104,7 +104,7 @@ public class StockService {
             BigDecimal cantidad,
             String observaciones) {
         return registrarMovimiento(
-                id_producto, id_insumo, tipo, motivo, cantidad, observaciones, null);
+                id_producto, id_insumo, tipo, motivo, cantidad, observaciones, null, null);
     }
 
     /** Igual que el método público, pero permite vincular el movimiento con una venta. */
@@ -116,6 +116,19 @@ public class StockService {
             BigDecimal cantidad,
             String observaciones,
             Venta venta) {
+        return registrarMovimiento(id_producto, id_insumo, tipo, motivo, cantidad, observaciones, venta, null);
+    }
+
+    /** Registra un movimiento vinculado a una venta o a un ingreso de mercadería. */
+    private MovimientoStockResponseDTO registrarMovimiento(
+            Long id_producto,
+            Long id_insumo,
+            TipoMovimientoStock tipo,
+            MotivoMovimientoStock motivo,
+            BigDecimal cantidad,
+            String observaciones,
+            Venta venta,
+            Long idIngresoMercaderia) {
 
         if (tipo == null) {
             throw new DatosInvalidosException("El tipo de movimiento es obligatorio");
@@ -142,6 +155,7 @@ public class StockService {
         movimiento.setObservaciones(
                 observaciones == null || observaciones.isBlank() ? null : observaciones.trim());
         movimiento.setVenta(venta);
+        movimiento.setId_ingreso_mercaderia(idIngresoMercaderia);
 
         if (id_producto != null) {
             Producto producto = productoRepository.findByIdParaActualizar(id_producto)
@@ -200,6 +214,57 @@ public class StockService {
                     "Devolución por anulación de la venta #" + id_venta
                             + (texto == null ? "" : ": " + texto),
                     salida.getVenta());
+        }
+    }
+
+    /**
+     * Registra una entrada de mercadería confirmada. Se usa desde el flujo de ingreso: una línea
+     * genera un movimiento COMPRA vinculado a la cabecera del ingreso.
+     */
+    @Transactional
+    public MovimientoStockResponseDTO ingresarPorIngresoMercaderia(
+            Long idIngresoMercaderia,
+            Long id_producto,
+            Long id_insumo,
+            BigDecimal cantidad,
+            String observaciones) {
+        if (idIngresoMercaderia == null) {
+            throw new DatosInvalidosException("El ingreso de mercadería es obligatorio");
+        }
+        return registrarMovimiento(
+                id_producto, id_insumo,
+                TipoMovimientoStock.ENTRADA,
+                MotivoMovimientoStock.COMPRA,
+                cantidad,
+                observaciones,
+                null,
+                idIngresoMercaderia);
+    }
+
+    /**
+     * Revierte las entradas generadas por un ingreso confirmado. Si no hay movimientos vinculados,
+     * no hace nada. Si la reversión dejaría stock negativo, falla y hace rollback completo.
+     */
+    @Transactional
+    public void revertirStockDeIngreso(Long idIngresoMercaderia, String motivo) {
+        if (idIngresoMercaderia == null) {
+            throw new DatosInvalidosException("El ingreso de mercadería es obligatorio");
+        }
+        List<MovimientoStock> entradas = movimientoStockRepository.listarPorIngresoYTipo(
+                idIngresoMercaderia, TipoMovimientoStock.ENTRADA);
+
+        String texto = motivo == null || motivo.isBlank() ? null : motivo.trim();
+        for (MovimientoStock entrada : entradas) {
+            registrarMovimiento(
+                    entrada.getProducto() != null ? entrada.getProducto().getId_producto() : null,
+                    entrada.getInsumo() != null ? entrada.getInsumo().getId_insumo() : null,
+                    TipoMovimientoStock.SALIDA,
+                    MotivoMovimientoStock.DEVOLUCION,
+                    entrada.getCantidad(),
+                    "Anulación del ingreso #" + idIngresoMercaderia
+                            + (texto == null ? "" : ": " + texto),
+                    null,
+                    idIngresoMercaderia);
         }
     }
 

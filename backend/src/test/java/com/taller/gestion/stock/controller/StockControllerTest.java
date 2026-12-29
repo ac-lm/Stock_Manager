@@ -162,7 +162,7 @@ class StockControllerTest {
         when(stockService.registrarMovimiento(any(), any(), any(), any(), any(), any()))
                 .thenReturn(movimiento());
         String body = """
-                {"idInsumo":2,"idUsuario":99,"tipo":"ENTRADA","motivo":"COMPRA",
+                {"idInsumo":2,"idUsuario":99,"tipo":"ENTRADA","motivo":"AJUSTE",
                  "cantidad":5.000}
                 """;
 
@@ -173,7 +173,7 @@ class StockControllerTest {
 
         verify(stockService).registrarMovimiento(
                 eq(null), eq(2L), eq(TipoMovimientoStock.ENTRADA),
-                eq(MotivoMovimientoStock.COMPRA), any(), eq(null));
+                eq(MotivoMovimientoStock.AJUSTE), any(), eq(null));
     }
 
     @Test
@@ -193,6 +193,17 @@ class StockControllerTest {
         mockMvc.perform(post("/api/stock/productos/movimientos")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(bodyProducto("ENTRADA", "INICIAL", "1", "")))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(stockService);
+    }
+
+    @Test
+    @DisplayName("POST con motivo COMPRA: 400 (solo se registra mediante ingreso de mercadería)")
+    void registrarMotivoCompra() throws Exception {
+        mockMvc.perform(post("/api/stock/productos/movimientos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(bodyProducto("ENTRADA", "COMPRA", "1", "")))
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(stockService);

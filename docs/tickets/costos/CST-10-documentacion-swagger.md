@@ -40,5 +40,6 @@ documentados en Swagger para probarlos y entenderlos sin leer el código.
 
 ## Notas
 
-- El estado ✅ es para el alcance actual. `CST-05` y `CST-08` no agregaron endpoints nuevos; cuando
-  se desbloquee `CST-06` habrá que documentar los endpoints y campos del módulo de ingresos.
+- El estado ✅ es para el alcance actual. `CST-05` y `CST-08` no agregaron endpoints nuevos;
+  `CST-06` documentó `IngresoMercaderiaApi` y `IngresoMercaderiaController` (Swagger) en
+  `/api/stock/ingresos/**`.

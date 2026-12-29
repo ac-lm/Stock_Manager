@@ -51,10 +51,7 @@ public class StockController implements StockApi {
         if (dto.idInsumo() == null) {
             throw new DatosInvalidosException("El id del insumo es obligatorio");
         }
-        if (dto.motivo() == MotivoMovimientoStock.INICIAL) {
-            throw new DatosInvalidosException(
-                    "El motivo INICIAL se genera automáticamente al dar de alta en el catálogo");
-        }
+        validarMotivoManual(dto.motivo());
         return ResponseEntity.status(HttpStatus.CREATED).body(stockService.registrarMovimiento(
                 null, dto.idInsumo(), dto.tipo(), dto.motivo(), dto.cantidad(),
                 dto.observaciones()));
@@ -66,13 +63,21 @@ public class StockController implements StockApi {
         if (dto.idProducto() == null) {
             throw new DatosInvalidosException("El id del producto es obligatorio");
         }
-        if (dto.motivo() == MotivoMovimientoStock.INICIAL) {
-            throw new DatosInvalidosException(
-                    "El motivo INICIAL se genera automáticamente al dar de alta en el catálogo");
-        }
+        validarMotivoManual(dto.motivo());
         return ResponseEntity.status(HttpStatus.CREATED).body(stockService.registrarMovimiento(
                 dto.idProducto(), null, dto.tipo(), dto.motivo(), dto.cantidad(),
                 dto.observaciones()));
+    }
+
+    private void validarMotivoManual(MotivoMovimientoStock motivo) {
+        if (motivo == MotivoMovimientoStock.INICIAL) {
+            throw new DatosInvalidosException(
+                    "El motivo INICIAL se genera automáticamente al dar de alta en el catálogo");
+        }
+        if (motivo == MotivoMovimientoStock.COMPRA) {
+            throw new DatosInvalidosException(
+                    "Las compras se registran desde el ingreso de mercadería");
+        }
     }
 
     @GetMapping("/insumos/{id_insumo}/movimientos")

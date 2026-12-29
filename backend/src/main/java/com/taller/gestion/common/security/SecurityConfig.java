@@ -78,6 +78,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/ventas/precios-tipo-cliente")
                         .authenticated()
                         .requestMatchers("/api/caja/**").authenticated()
+                        // Ingreso de mercadería: carga/anulación solo para administrador.
+                        .requestMatchers("/api/stock/ingresos/**").hasRole("ADMINISTRADOR")
                         .requestMatchers("/api/stock/**", "/api/incidencias/**").authenticated()
                         // Swagger queda público para consultar y probar la API.
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**",

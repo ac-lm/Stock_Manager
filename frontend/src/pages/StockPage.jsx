@@ -25,7 +25,6 @@ const TIPOS = [
 ]
 
 const MOTIVOS = [
-  { value: 'COMPRA', label: 'Compra' },
   { value: 'AJUSTE', label: 'Ajuste' },
   { value: 'MERMA', label: 'Merma' },
   { value: 'DEVOLUCION', label: 'Devolución' },

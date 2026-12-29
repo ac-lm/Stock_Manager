@@ -8,5 +8,10 @@ public record ErrorResponse(
         int status,
         String error,
         String mensaje,
-        List<String> detalles
-) {}
+        List<String> detalles,
+        String codigo
+) {
+    public ErrorResponse(LocalDateTime timestamp, int status, String error, String mensaje, List<String> detalles) {
+        this(timestamp, status, error, mensaje, detalles, null);
+    }
+}

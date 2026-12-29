@@ -14,6 +14,7 @@ const MENUS = [
       { to: '/productos', label: 'Productos' },
       { to: '/stock/insumos', label: 'Stock de insumos' },
       { to: '/stock/productos', label: 'Stock de productos' },
+      { to: '/stock/ingresos', label: 'Ingresos de mercadería', soloAdmin: true },
       { to: '/incidencias', label: 'Incidencias' },
       { to: '/proveedores', label: 'Proveedores' },
     ],

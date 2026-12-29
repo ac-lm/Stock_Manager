@@ -9,7 +9,7 @@ Si cambia una decisión de negocio, se actualiza acá primero y después el
 
 | # | Tema | Decisión | Impacto |
 |---|---|---|---|
-| 1 | Alcance | Opción B de alcance: núcleo de movimientos + ajuste manual + kardex + pantalla; después se integró CAJA-07 | `VEN-10`, `INC-07` y `CST-06` siguen pendientes |
+| 1 | Alcance | Opción B de alcance: núcleo de movimientos + ajuste manual + kardex + pantalla; después se integraron CAJA-07, `VEN-10`, `INC-07` y `CST-06` | Ingresos de mercadería (`/stock/ingresos`, solo admin) con costo automático de insumos |
 | 2 | Stock negativo | **No se permite.** Toda salida que supere el saldo → `409` y rollback | Se revirtió la decisión 8b de `ventas/preguntas.md`; `VEN-10` quedó actualizado |
 | 3 | Pantallas | `/stock/insumos` y `/stock/productos`, separadas, visibles para ambos roles | Se agregan dos links en la navbar, sin `soloAdmin` |
 | 4 | Usuario | Se toma de `UsuarioService.obtenerAutenticado()`, nunca del body | Igual que caja y costos |

@@ -45,6 +45,16 @@ public interface MovimientoStockRepository
             @Param("id_venta") Long id_venta,
             @Param("tipo") TipoMovimientoStock tipo);
 
+    /** Movimientos generados por un ingreso de mercadería. Se usan para anulación trazable. */
+    @Query("""
+            SELECT m FROM MovimientoStock m
+            WHERE m.id_ingreso_mercaderia = :idIngresoMercaderia AND m.tipo = :tipo
+            ORDER BY m.id_movimiento_stock ASC
+            """)
+    List<MovimientoStock> listarPorIngresoYTipo(
+            @Param("idIngresoMercaderia") Long idIngresoMercaderia,
+            @Param("tipo") TipoMovimientoStock tipo);
+
     /**
      * Los filtros se arman con Criteria en vez de JPQL con parámetros opcionales: cuando un
      * parámetro llega null, PostgreSQL no puede inferir su tipo en {@code :param IS NULL} y falla

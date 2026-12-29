@@ -37,6 +37,7 @@ async function construirError(response) {
   error.status = response.status
   error.detalles = detalles
   error.campos = extraerErroresPorCampo(detalles)
+  error.codigo = data?.codigo ?? null
   return error
 }
 

@@ -8,8 +8,15 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 
 public interface CostoRepository extends JpaRepository<Costo, Long> {
+
+    @Query("SELECT c FROM Costo c WHERE c.id_ingreso_mercaderia = :idIngreso")
+    Optional<Costo> findById_ingreso_mercaderia(@Param("idIngreso") Long id_ingreso_mercaderia);
+
+    @Query("SELECT COUNT(c) > 0 FROM Costo c WHERE c.id_ingreso_mercaderia = :idIngreso")
+    boolean existsById_ingreso_mercaderia(@Param("idIngreso") Long id_ingreso_mercaderia);
     @Query("""
         SELECT c FROM Costo c
         WHERE (:incluirAnulados = true OR c.anulado = false)

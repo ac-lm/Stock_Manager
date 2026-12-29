@@ -41,7 +41,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(OperacionNoPermitidaException.class)
     public ResponseEntity<ErrorResponse> handleOperacionNoPermitida(OperacionNoPermitidaException ex) {
-        return build(HttpStatus.CONFLICT, ex.getMessage(), null);
+        return build(HttpStatus.CONFLICT, ex.getMessage(), null, ex.getCodigo());
     }
 
     // Credenciales inválidas o cuenta deshabilitada en el login.
@@ -119,8 +119,13 @@ public class GlobalExceptionHandler {
     }
 
     private ResponseEntity<ErrorResponse> build(HttpStatus status, String mensaje, List<String> detalles) {
+        return build(status, mensaje, detalles, null);
+    }
+
+    private ResponseEntity<ErrorResponse> build(HttpStatus status, String mensaje, List<String> detalles,
+                                                String codigo) {
         ErrorResponse body = new ErrorResponse(
-                LocalDateTime.now(), status.value(), status.getReasonPhrase(), mensaje, detalles);
+                LocalDateTime.now(), status.value(), status.getReasonPhrase(), mensaje, detalles, codigo);
         return ResponseEntity.status(status).body(body);
     }
 }

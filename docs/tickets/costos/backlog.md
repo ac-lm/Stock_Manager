@@ -42,7 +42,7 @@ Leyenda de estado: ✅ Hecho · 🟡 En curso · 🟢 Listo · 🔴 Bloqueado.
 | [CST-03](CST-03-registro-manual.md) | Registro manual de costos | 01, 02, `USU-01` | ✅ |
 | [CST-04](CST-04-edicion-y-anulacion.md) | Edición y anulación de costos | 03 | ✅ |
 | [CST-05](CST-05-integracion-caja.md) | Integración con caja | 04, módulo `caja` | ✅ |
-| [CST-06](CST-06-costo-desde-ingreso.md) | Costo automático desde el ingreso de mercadería | 01, módulo de ingresos y acuerdo con Lautaro | 🔴 |
+| [CST-06](CST-06-costo-desde-ingreso.md) | Costo automático desde el ingreso de mercadería | 01, módulo de ingresos | ✅ |
 | [CST-07](CST-07-consultas-y-totales.md) | Consultas, filtros y totales | 03 | ✅ |
 | [CST-08](CST-08-auditoria-de-monto.md) | Auditar cambios de monto | 04 | ✅ |
 | [CST-09](CST-09-tests.md) | Tests del módulo | 03, 04, 07 | ✅ |
@@ -58,8 +58,7 @@ Leyenda de estado: ✅ Hecho · 🟡 En curso · 🟢 Listo · 🔴 Bloqueado.
 5. **En paralelo:** `CST-09` y `CST-10`.
 6. `CST-11`.
 7. `CST-08`.
-8. `CST-05` (hecho) y `CST-06` cuando exista el módulo de ingresos de mercadería y se acuerde con
-   Lautaro.
+8. `CST-05` y `CST-06` (hechos).
 
 **Camino crítico:** `CST-01 → CST-02 → CST-03 → CST-04 → CST-11`.
 
@@ -69,8 +68,11 @@ Leyenda de estado: ✅ Hecho · 🟡 En curso · 🟢 Listo · 🔴 Bloqueado.
 - `usuario`: `UsuarioService.obtenerAutenticado()` (`USU-01`) para registrar quién carga y anula.
 - PostgreSQL con las tablas `Costo` y `TipoCosto` (se crean/actualizan con Hibernate).
 - Para `CST-05`: módulo `caja` con el vínculo `id_costo` en los egresos (ya disponible).
-- Para `CST-06`: módulo de ingresos de mercadería y stock, más el acuerdo con Lautaro sobre las
-  decisiones abiertas 6, 7 y 8 del cuestionario 04.
+- Para `CST-06`: módulo de ingresos de mercadería y stock (ya implementado); en bases existentes
+  requiere aplicar manualmente
+  `ALTER TABLE "Costo" ALTER COLUMN "fecha_pago" DROP NOT NULL;` (ya aplicado) y agregar
+  `Ingreso_Mercaderia.clave_idempotencia` con restricción única antes de desplegar; ver
+  [`../../db/README.md`](../../db/README.md).
 
 ## Verificación del módulo
 
@@ -105,6 +107,6 @@ Prueba manual en una base limpia:
 
 ## Fuera de alcance
 
-- Generación automática del costo de insumos desde el ingreso de mercadería (ver `CST-06`).
+- Costo de productos elaborados y producción (ver `CST-06` para lo ya implementado de insumos).
 - Liquidación de sueldos por persona: se registra un total por período con observación.
 - Reportes y evolución del costo de insumos (corresponden al módulo `reportes`).

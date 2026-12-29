@@ -31,9 +31,9 @@ public record MovimientoStockCreateDTO(
         @NotNull(message = "El tipo de movimiento es obligatorio")
         TipoMovimientoStock tipo,
 
-        @Schema(description = "COMPRA, AJUSTE, MERMA o DEVOLUCION. INICIAL se genera al dar "
-                + "de alta en el catálogo", requiredMode = Schema.RequiredMode.REQUIRED,
-                example = "AJUSTE")
+        @Schema(description = "AJUSTE, MERMA o DEVOLUCION. INICIAL se genera al dar de alta en "
+                + "el catálogo y COMPRA se registra mediante ingreso de mercadería",
+                requiredMode = Schema.RequiredMode.REQUIRED, example = "AJUSTE")
         @NotNull(message = "El motivo es obligatorio")
         MotivoMovimientoStock motivo,
 

@@ -42,14 +42,15 @@ dependencias resueltas.
 - **`stock` está implementado** ([`stock/backlog.md`](stock/backlog.md)): movimientos con
   `409` si no alcanza el saldo, ajustes, saldos, kardex y dos pantallas. Ya está integrado con
   la anulación de ventas (CAJA-07), el descuento en ventas (`VEN-10`) y las mermas de
-  incidencias (`INC-07`); sigue pendiente `CST-06`.
+  incidencias (`INC-07`) y el ingreso de mercadería con costo automático de insumos (`CST-06`).
 - **`ventas` y `caja` ya cubren el ciclo completo** de alta, cobro y anulación: la anulación
   revierte los cobros y devuelve el stock descontado, si lo hubo (CAJA-07). Falta la corrección
   de cierres (CAJA-08).
 - **`costos` tiene el backend y la pantalla completos** (modelo, tipos, alta, edición, anulación,
   filtros, totales, tests, Swagger y frontend); la integración con caja (CST-05) ya está hecha y
-  la auditoría de monto (CST-08) quedó cubierta por el listener global, con su test. Falta la
-  integración con ingresos de mercadería (CST-06), bloqueada hasta acordarla con Lautaro.
+  la auditoría de monto (CST-08) quedó cubierta por el listener global, con su test, y la
+  integración con ingresos de mercadería (CST-06) ya está implementada (requiere el SQL manual
+  descrito en [`db/README.md`](../db/README.md) para bases existentes).
 - **`reportes` va último**: depende de que existan datos de todos los módulos.
 - **`auditoria` es transversal**: conviene dejarla para cuando los módulos principales ya generen eventos.
 

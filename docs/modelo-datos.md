@@ -184,7 +184,7 @@ con `ENTRADA`/`DEVOLUCION`, todo en una transacción.
 | `id_tipo_costo` | `bigint` | not null, FK → `TipoCosto` |
 | `descripcion` | `varchar(255)` | not null |
 | `monto` | `numeric(12,2)` | not null |
-| `fecha_pago` | `date` | not null |
+| `fecha_pago` | `date` | nullable; nula en costos automáticos de ingreso, obligatoria en costos manuales |
 | `periodo_mes` | `integer` | not null |
 | `periodo_anio` | `integer` | not null |
 | `id_usuario` | `bigint` | not null, FK → `Usuario` |
@@ -195,8 +195,17 @@ con `ENTRADA`/`DEVOLUCION`, todo en una transacción.
 | `fecha_anulacion` | `timestamp` | nullable |
 | `observaciones` | `varchar(255)` | nullable |
 
-La baja es lógica (`anulado`). El vínculo entre un egreso de caja y un costo
-(`Movimiento_Caja.id_costo`) queda para CST-05.
+La baja es lógica (`anulado`). Los DTOs de alta y edición manual (`CostoCreateDTO`,
+`CostoUpdateDTO`) siguen exigiendo `fechaPago`; `CostoService.crearCostoAutomaticoPorIngreso` la
+deja nula y calcula `periodo_mes`/`periodo_anio` desde `Ingreso_Mercaderia.fecha_recepcion`.
+Los costos con `id_ingreso_mercaderia` no se editan ni se anulan desde `/api/costos/**` (409):
+solo se anulan al anular el ingreso. Los reportes de Costos ya se basan en
+`periodo_anio`/`periodo_mes`, sin usar `fecha_pago`, y excluyen anulados.
+
+> **Migración manual para bases existentes:** antes de desplegar esta funcionalidad, aplicar
+> `ALTER TABLE "Costo" ALTER COLUMN "fecha_pago" DROP NOT NULL;`. No hay Flyway/Liquibase ni
+> `ALTER TABLE` automático al arrancar; los entornos nuevos se crean desde JPA con la columna
+>nullable. Ver [`db/README.md`](db/README.md).
 
 ### `Precio_Tipo_Cliente` (módulo `venta`)
 
@@ -298,14 +307,90 @@ Trazabilidad de entradas y salidas de stock. Cada movimiento afecta **exactament
 | `fecha_hora` | `timestamp` | not null |
 | `observaciones` | `varchar(150)` | nullable |
 | `id_venta` | `bigint` | FK → `Venta`, nullable; salidas por venta (`VEN-10`) y devoluciones por anulación (CAJA-07) |
-| `id_ingreso_mercaderia` | `bigint` | nullable; reservado para `CST-06` |
+| `id_ingreso_mercaderia` | `bigint` | nullable; FK lógica a `Ingreso_Mercaderia`, vincula entradas `COMPRA` y compensaciones `DEVOLUCION` |
 
 Regla de integridad: exactamente uno de `id_producto` / `id_insumo` debe estar presente. El
 saldo nunca puede ser negativo: una `SALIDA` mayor al saldo se rechaza con `409` y no persiste
 ni el movimiento ni el cambio. `INICIAL` se genera al dar de alta un producto/insumo con stock;
-el usuario siempre se toma de la sesión. La estructura quedó aceptada en la revisión del
+el usuario siempre se toma de la sesión. El motivo `COMPRA` se genera únicamente desde
+`IngresoMercaderiaService` (los endpoints manuales `/api/stock/*/movimientos` lo rechazan con
+`400`) y las anulaciones de ingreso registran `SALIDA`/`DEVOLUCION` vinculadas por
+`id_ingreso_mercaderia`. La estructura quedó aceptada en la revisión del
 backlog ([`tickets/stock/backlog.md`](tickets/stock/backlog.md#stock-01--modelo-y-entidad-movimiento_stock));
 si aparece el export de Vertabelo se contrastan los nombres antes de cualquier cambio.
+
+### `Ingreso_Mercaderia` (módulo `stock`)
+
+Cabecera de una recepción de mercadería confirmada. Se registra con `POST /api/stock/ingresos`
+(solo `ADMINISTRADOR`) en la misma transacción que sus líneas, los movimientos de stock y el
+costo automático de insumos. La anulación es lógica y trazable; nunca se borra.
+
+| Columna | Tipo | Restricciones |
+|---|---|---|
+| `id_ingreso` | `bigint` | PK, autoincremental |
+| `id_proveedor` | `bigint` | FK → `Proveedor`, not null |
+| `fecha_recepcion` | `date` | not null; define el período del costo automático |
+| `nro_comprobante` | `varchar(50)` | nullable; texto libre (admite letras y ceros iniciales) |
+| `clave_idempotencia` | `varchar(100)` | not null, única; identidad del envío (`Idempotency-Key`) |
+| `id_usuario` | `bigint` | FK → `Usuario`, not null (sesión que confirma) |
+| `observaciones` | `varchar(150)` | nullable |
+| `anulado` | `boolean` | not null, default `false` |
+| `motivo_anulacion` | `varchar(255)` | nullable |
+| `id_usuario_anulacion` | `bigint` | FK → `Usuario`, nullable |
+| `fecha_anulacion` | `timestamp` | nullable |
+
+**Idempotencia por `Idempotency-Key`** (obligatoria en `POST /api/stock/ingresos`): el frontend
+genera un UUID nuevo para cada ingreso intencional y lo reutiliza en los reintentos de ese envío;
+el backend lo persiste en `clave_idempotencia` con restricción única. No se usa un hash del
+contenido como identidad. Si la clave ya existe:
+
+- Mismo contenido canónico (proveedor, `fecha_recepcion`, `nro_comprobante`, observaciones y
+  líneas consolidadas/ordenadas): devuelve `200` con el ingreso ya creado, **sin volver a afectar
+  stock ni costos** (tampoco si el ingreso está anulado).
+- Contenido distinto: `409`.
+
+La clave queda **consumida** tras una anulación: un reintento con esa clave no crea movimientos
+ni costos (devuelve el ingreso anulado o `409` si cambió el contenido); un ingreso nuevo o
+corregido recibe una clave nueva. Adicionalmente, se rechaza con `409` un `(id_proveedor,
+nro_comprobante)` repetido mientras exista un ingreso activo, con clave distinta; cuando
+`nro_comprobante` es nulo, la unicidad del envío depende únicamente de `clave_idempotencia`.
+
+Al anular (`PATCH /api/stock/ingresos/{id_ingreso}/anulacion`) se revierten los movimientos
+`ENTRADA` con `SALIDA`/`DEVOLUCION` y se anula el costo generado; si la reversión dejaría stock
+negativo, falla con `409` y no se anula nada.
+
+> **Migración manual para bases existentes:** además del `ALTER` de `Costo.fecha_pago`, agregar
+> `clave_idempotencia` con restricción única según [`db/README.md`](db/README.md). No se ejecuta
+>SQL automáticamente ni contra bases existentes sin autorización.
+
+### `Ingreso_Mercaderia_Detalle` (módulo `stock`)
+
+Líneas de la cabecera: cada fila apunta a **exactamente un** insumo o un producto.
+
+| Columna | Tipo | Restricciones |
+|---|---|---|
+| `id_detalle_ingreso` | `bigint` | PK, autoincremental |
+| `id_ingreso` | `bigint` | FK → `Ingreso_Mercaderia`, not null |
+| `id_insumo` | `bigint` | FK → `Insumo`, nullable |
+| `id_producto` | `bigint` | FK → `Producto`, nullable |
+| `cantidad` | `numeric(12,3)` | not null, > 0 |
+| `unidad_medida` | `varchar(50)` | not null; debe coincidir con la del artículo |
+| `costo_unitario` | `numeric(12,2)` | not null, > 0 |
+
+El mismo artículo repetido al mismo `costo_unitario` se consolida en una sola línea; si los
+costos difieren, se conservan líneas separadas. El total de líneas de insumo
+(`cantidad * costo_unitario`) es la base del único `Costo` automático de tipo `Insumos`; si el
+ingreso no tiene insumos, no se crea costo.
+
+> **Discrepancia con la captura de Vertabelo:** la captura compartida del modelo mostraba
+> `Ingreso_Mercaderia` como una tabla única con columnas de artículo por fila
+> (`id_ingreso`, `id_proveedor`, `fecha`, `nro_comprobante`, `id_usuario`, `id_insumo`,
+> `id_producto`, `cantidad`, `unidad_medida`, `costo_unitario`, `observaciones`). Se implementó
+> **cabecera + detalle** (`Ingreso_Mercaderia` + `Ingreso_Mercaderia_Detalle`) porque un ingreso
+> puede contener varios artículos, para que `Movimiento_Stock.id_ingreso_mercaderia` y
+> `Costo.id_ingreso_mercaderia` apunten a una única cabecera y la anulación revierta todas las
+> líneas en bloque. `fecha` se concretó como `fecha_recepcion` y `nro_comprobante` como texto.
+> Pendiente contrastar y reflejar este diseño en el export de Vertabelo cuando se versione.
 
 ## Tablas pendientes
 
@@ -314,7 +399,7 @@ implementadas en el backend:
 
 - `Pedido` y `Detalle_Pedido`.
 - `Auditoria`.
-- `Ingreso_Mercaderia` y las tablas restantes del modelo.
+- `Salida_Mercaderia` y las tablas restantes del modelo (no incluidas en este alcance).
 
 No se documentan columnas de esas tablas hasta implementarlas, para no inventar estructura.
 
@@ -326,7 +411,8 @@ No se documentan columnas de esas tablas hasta implementarlas, para no inventar 
 | `Proveedor`, `Proveedor_Insumo` | física | el modelo no define estado |
 | `Cliente` | lógica (`activo`) | el modelo sí define estado |
 | `Costo` | lógica (`anulado`) | conserva el historial de gastos |
-| `Movimiento_Caja` | no se borra | trazabilidad de la caja |
+| `Ingreso_Mercaderia`, `Ingreso_Mercaderia_Detalle` | lógica en cabecera (`anulado`) | conserva comprobantes y líneas para trazabilidad |
+| `Movimiento_Stock`, `Movimiento_Caja` | no se borra | trazabilidad de stock y de la caja |
 | `Sesion_Caja`, `Cierre_Caja_Detalle` | no se borra | historial de cierres |
 
 Las tablas con baja física eliminan sus dependencias en cascada.
