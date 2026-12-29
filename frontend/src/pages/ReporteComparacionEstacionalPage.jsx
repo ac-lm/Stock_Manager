@@ -11,7 +11,7 @@ import {
 } from 'recharts'
 import { productosService } from '../services/catalogoService'
 import { reportesService } from '../services/reportesService'
-import { formatoNumero } from '../utils/format'
+import { formatoNumero, formatearMonto } from '../utils/format'
 
 // Las ventas se guardan con fecha de calendario; la zona define qué día es "hoy" en el taller.
 const ZONA_TALLER = 'America/Argentina/Buenos_Aires'
@@ -282,11 +282,11 @@ function ReporteComparacionEstacionalPage() {
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="etiqueta" tick={{ fontSize: 11 }} minTickGap={12} />
                 <YAxis
-                  tickFormatter={(valor) => formatoNumero(valor, 0)}
+                  tickFormatter={(valor) => formatearMonto(valor, 0)}
                   tick={{ fontSize: 11 }}
-                  width={70}
+                  width={78}
                 />
-                <Tooltip formatter={(valor) => `$ ${formatoNumero(valor)}`} />
+                <Tooltip formatter={(valor) => formatearMonto(valor)} />
                 <Legend />
                 {aniosDelReporte.map((anio, indice) => (
                   <Line
@@ -325,7 +325,7 @@ function ReporteComparacionEstacionalPage() {
                       <td>{fila.etiqueta}</td>
                       {aniosDelReporte.map((anio) => (
                         <td key={anio} className="reporte-numero">
-                          $ {formatoNumero(fila.totalesPorAnio[String(anio)])}
+                          {formatearMonto(fila.totalesPorAnio[String(anio)])}
                         </td>
                       ))}
                       {aniosVariacion.map((anio) => (
@@ -341,7 +341,7 @@ function ReporteComparacionEstacionalPage() {
                     <th>Totales</th>
                     {aniosDelReporte.map((anio) => (
                       <th key={anio} className="reporte-numero">
-                        $ {formatoNumero(reporte.totales.totalesPorAnio[String(anio)])}
+                        {formatearMonto(reporte.totales.totalesPorAnio[String(anio)])}
                       </th>
                     ))}
                     {aniosVariacion.map((anio) => (

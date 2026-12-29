@@ -13,7 +13,7 @@ import {
 import { reportesService } from '../services/reportesService'
 import { usuariosService } from '../services/usuariosService'
 import { claseEstado, etiquetaEstado, etiquetaMedio, ESTADOS_CAJA, MEDIOS_PAGO } from '../utils/caja'
-import { formatoNumero } from '../utils/format'
+import { formatearMonto } from '../utils/format'
 
 const ZONA_TALLER = 'America/Argentina/Buenos_Aires'
 const FORMATOS_EXPORTACION = [
@@ -293,12 +293,12 @@ function ReporteCierresCajaPage() {
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="etiqueta" tick={{ fontSize: 11 }} minTickGap={16} />
                   <YAxis
-                    tickFormatter={(valor) => formatoNumero(valor, 0)}
+                    tickFormatter={(valor) => formatearMonto(valor, 0)}
                     tick={{ fontSize: 11 }}
-                    width={70}
+                    width={78}
                   />
                   <Tooltip
-                    formatter={(valor, nombre) => [`$ ${formatoNumero(Math.abs(valor))}`, nombre]}
+                    formatter={(valor, nombre) => [formatearMonto(Math.abs(valor)), nombre]}
                   />
                   <Legend />
                   <Bar dataKey="faltante" name="Faltante" stackId="diferencia" fill="#dc2626">
@@ -356,7 +356,7 @@ function ReporteCierresCajaPage() {
                       <td>{fechaHora(fila.fechaCierre, fila.horaCierre)}</td>
                       <td>{fila.abrio}</td>
                       <td>{fila.cerro ?? '—'}</td>
-                      <td className="reporte-numero">$ {formatoNumero(fila.montoInicial)}</td>
+                      <td className="reporte-numero">{formatearMonto(fila.montoInicial)}</td>
                       <td>
                         <span className={claseEstado(fila.estado)}>
                           {etiquetaEstado(fila.estado)}
@@ -373,7 +373,7 @@ function ReporteCierresCajaPage() {
                                 : ''
                             }`}
                           >
-                            $ {formatoNumero(valor)}
+                            {formatearMonto(valor)}
                           </td>
                         )
                       }))}
@@ -387,7 +387,7 @@ function ReporteCierresCajaPage() {
                     </th>
                     {medios.flatMap((medio) => COLUMNAS_MEDIO.map((columna) => (
                       <th key={`${medio}-${columna.clave}`} className="reporte-numero">
-                        $ {formatoNumero(reporte.totales.porMedio?.[medio]?.[columna.clave] ?? 0)}
+                        {formatearMonto(reporte.totales.porMedio?.[medio]?.[columna.clave] ?? 0)}
                       </th>
                     )))}
                   </tr>

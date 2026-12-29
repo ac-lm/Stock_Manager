@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Modal from '../components/Modal'
 import { costosService } from '../services/costosService'
-import { formatoNumero } from '../utils/format'
+import { formatearMonto } from '../utils/format'
 
 const TAMANIO_PAGINA = 10
 
@@ -488,7 +488,7 @@ function CostosPage() {
 
       <div className="total-filtro">
         <span>Total del filtro:</span>
-        <strong>${formatoNumero(totalFiltro)}</strong>
+        <strong>{formatearMonto(totalFiltro)}</strong>
         <small>No incluye costos anulados.</small>
       </div>
 
@@ -522,7 +522,7 @@ function CostosPage() {
                   <td data-label="Período">
                     {etiquetaMes(costo.periodoMes)} {costo.periodoAnio ?? ''}
                   </td>
-                  <td data-label="Monto">${formatoNumero(costo.monto)}</td>
+                  <td data-label="Monto">{formatearMonto(costo.monto)}</td>
                   <td data-label="Estado">
                     <span className={costo.anulado ? 'badge badge-inactivo' : 'badge badge-activo'}>
                       {costo.anulado ? 'Anulado' : 'Activo'}

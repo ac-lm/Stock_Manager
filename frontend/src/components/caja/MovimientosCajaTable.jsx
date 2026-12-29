@@ -2,8 +2,8 @@ import {
   etiquetaConcepto,
   etiquetaMedio,
   formatearFechaHora,
-  formatearMonto,
 } from '../../utils/caja'
+import { formatearMonto } from '../../utils/format'
 
 function MovimientosCajaTable({ movimientos }) {
   return (

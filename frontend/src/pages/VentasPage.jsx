@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Modal from '../components/Modal'
 import { cajaService } from '../services/cajaService'
 import { clientesService } from '../services/clientesService'
 import { productosService } from '../services/catalogoService'
 import { ventasService } from '../services/ventasService'
 import { MEDIOS_PAGO, etiquetaMedio } from '../utils/caja'
-import { formatoNumero } from '../utils/format'
+import { formatearMonto } from '../utils/format'
 
 const TAMANIO_PAGINA = 10
 
@@ -14,14 +14,23 @@ const ESTADOS = [
   { value: 'ANULADA', label: 'Anulada' },
 ]
 
-const pagoVacio = () => ({ medioPago: 'EFECTIVO', monto: '' })
+const pagoVacio = ({ monto = '', automatico = false } = {}) => ({
+  medioPago: 'EFECTIVO',
+  monto,
+  automatico,
+})
 
 const formVacio = () => ({
   id_cliente: '',
   fechaVencimiento: '',
   detalles: [{ id_producto_fk: '', cantidad: '' }],
-  pagos: [pagoVacio()],
+  pagos: [pagoVacio({ automatico: true })],
 })
+
+const redondearImporte = (valor) =>
+  Math.round((Number(valor) + Number.EPSILON) * 100) / 100
+
+const montoPorDefecto = (total) => (total >= 0.01 ? total.toFixed(2) : '')
 
 const etiquetaEstado = (estado) =>
   ESTADOS.find((item) => item.value === estado)?.label ?? estado ?? '—'
@@ -70,6 +79,13 @@ function VentasPage() {
   const [errorForm, setErrorForm] = useState(null)
   const [motivoAnulacion, setMotivoAnulacion] = useState('')
   const [errorMotivo, setErrorMotivo] = useState(null)
+  const alertaFormRef = useRef(null)
+
+  useEffect(() => {
+    if (modal === 'crear' && errorForm) {
+      alertaFormRef.current?.scrollIntoView({ block: 'nearest' })
+    }
+  }, [modal, errorForm])
 
   useEffect(() => {
     let cancelado = false
@@ -192,38 +208,86 @@ function VentasPage() {
     }
   }
 
+  const productoDe = (id_producto_fk) =>
+    productos.find((producto) => producto.id_producto === Number(id_producto_fk))
+
+  const subtotalEstimado = (detalle) => {
+    const producto = productoDe(detalle.id_producto_fk)
+    if (!producto) return 0
+    return redondearImporte(Number(producto.precio ?? 0) * Number(detalle.cantidad || 0))
+  }
+
+  const calcularTotalEstimado = (detalles) =>
+    redondearImporte(
+      detalles.reduce((total, detalle) => total + subtotalEstimado(detalle), 0),
+    )
+
+  const sincronizarPagoPorDefecto = (pagos, total) => {
+    if (pagos.length === 0 || !pagos[0].automatico) return pagos
+    const monto = montoPorDefecto(total)
+    if (pagos[0].monto === monto) return pagos
+    return pagos.map((pago, index) => (index === 0 ? { ...pago, monto } : pago))
+  }
+
+  const totalEstimado = calcularTotalEstimado(form.detalles)
+
+  const totalPagado = form.pagos.reduce(
+    (total, pago) => total + Number(pago.monto || 0),
+    0,
+  )
+
   const cambiarCampo = (campo) => (event) => {
     setForm((prev) => ({ ...prev, [campo]: event.target.value }))
   }
 
   const cambiarDetalle = (index, campo) => (event) => {
-    setForm((prev) => ({
-      ...prev,
-      detalles: prev.detalles.map((detalle, i) =>
-        i === index ? { ...detalle, [campo]: event.target.value } : detalle,
-      ),
-    }))
+    const valor = event.target.value
+    setForm((prev) => {
+      const detalles = prev.detalles.map((detalle, i) =>
+        i === index ? { ...detalle, [campo]: valor } : detalle,
+      )
+      return {
+        ...prev,
+        detalles,
+        pagos: sincronizarPagoPorDefecto(prev.pagos, calcularTotalEstimado(detalles)),
+      }
+    })
   }
 
   const agregarDetalle = () => {
-    setForm((prev) => ({
-      ...prev,
-      detalles: [...prev.detalles, { id_producto_fk: '', cantidad: '' }],
-    }))
+    setForm((prev) => {
+      const detalles = [...prev.detalles, { id_producto_fk: '', cantidad: '' }]
+      return {
+        ...prev,
+        detalles,
+        pagos: sincronizarPagoPorDefecto(prev.pagos, calcularTotalEstimado(detalles)),
+      }
+    })
   }
 
   const quitarDetalle = (index) => {
-    setForm((prev) => ({
-      ...prev,
-      detalles: prev.detalles.filter((_, i) => i !== index),
-    }))
+    setForm((prev) => {
+      const detalles = prev.detalles.filter((_, i) => i !== index)
+      return {
+        ...prev,
+        detalles,
+        pagos: sincronizarPagoPorDefecto(prev.pagos, calcularTotalEstimado(detalles)),
+      }
+    })
   }
 
   const cambiarPago = (index, campo) => (event) => {
+    const valor = event.target.value
     setForm((prev) => ({
       ...prev,
       pagos: prev.pagos.map((pago, i) =>
-        i === index ? { ...pago, [campo]: event.target.value } : pago,
+        i === index
+          ? {
+            ...pago,
+            [campo]: valor,
+            ...(campo === 'monto' ? { automatico: false } : {}),
+          }
+          : pago,
       ),
     }))
   }
@@ -238,25 +302,6 @@ function VentasPage() {
       pagos: prev.pagos.filter((_, i) => i !== index),
     }))
   }
-
-  const productoDe = (id_producto_fk) =>
-    productos.find((producto) => producto.id_producto === Number(id_producto_fk))
-
-  const subtotalEstimado = (detalle) => {
-    const producto = productoDe(detalle.id_producto_fk)
-    if (!producto) return 0
-    return Number(producto.precio ?? 0) * Number(detalle.cantidad || 0)
-  }
-
-  const totalEstimado = form.detalles.reduce(
-    (total, detalle) => total + subtotalEstimado(detalle),
-    0,
-  )
-
-  const totalPagado = form.pagos.reduce(
-    (total, pago) => total + Number(pago.monto || 0),
-    0,
-  )
 
   const guardar = async (event) => {
     event.preventDefault()
@@ -282,7 +327,7 @@ function VentasPage() {
 
     try {
       const creada = await ventasService.crear(payload)
-      setMensaje(`Venta confirmada por $${formatoNumero(creada.total)}.`)
+      setMensaje(`Venta confirmada por ${formatearMonto(creada.total)}.`)
       setModal(null)
       setRecarga((n) => n + 1)
     } catch (err) {
@@ -427,7 +472,7 @@ function VentasPage() {
                       {etiquetaEstado(venta.estado)}
                     </span>
                   </td>
-                  <td className="mono" data-label="Total">${formatoNumero(venta.total)}</td>
+                  <td className="mono" data-label="Total">{formatearMonto(venta.total)}</td>
                   <td className="table-actions" data-label="Acciones">
                     <button
                       type="button"
@@ -482,13 +527,6 @@ function VentasPage() {
           subtitle={`Se confirma al guardar. Caja ${caja?.sesion ? 'abierta' : 'sin abrir'}. El precio se toma de la lista del tipo de cliente.`}
           onClose={cerrarModal}
         >
-          {errorForm && <div className="banner banner-error">{errorForm}</div>}
-          {!hayCajaAbierta && (
-            <div className="aviso">
-              No hay caja abierta: abra una sesión en el módulo Caja antes de confirmar.
-            </div>
-          )}
-
           <form className="form" onSubmit={guardar}>
             <div className="form-row">
               <label className="field">
@@ -561,7 +599,7 @@ function VentasPage() {
                       </td>
                       <td className="mono" data-label="Subtotal estimado">
                         {productoDe(detalle.id_producto_fk)
-                          ? `$${formatoNumero(subtotalEstimado(detalle))}`
+                          ? formatearMonto(subtotalEstimado(detalle))
                           : '—'}
                       </td>
                       <td className="table-actions" data-label="Acciones">
@@ -587,7 +625,7 @@ function VentasPage() {
 
             <div className="total-filtro">
               <span>Total estimado:</span>
-              <strong>${formatoNumero(totalEstimado)}</strong>
+              <strong>{formatearMonto(totalEstimado)}</strong>
               <small>Usa precios de catálogo; el servidor aplica la lista del cliente.</small>
             </div>
 
@@ -653,10 +691,11 @@ function VentasPage() {
 
             <div className="total-filtro">
               <span>Total pagado:</span>
-              <strong>${formatoNumero(totalPagado)}</strong>
+              <strong>{formatearMonto(totalPagado)}</strong>
               <small>
-                Diferencia con el estimado: ${formatoNumero(totalPagado - totalEstimado)}. El
-                servidor exige que los pagos sumen el total final.
+                Diferencia con el estimado: {formatearMonto(totalPagado - totalEstimado)}. El
+                primer pago se completa con el total estimado; el servidor exige que los pagos
+                sumen el total final.
               </small>
             </div>
 
@@ -664,6 +703,17 @@ function VentasPage() {
               Cada pago genera un ingreso en la caja abierta y cada renglón descuenta stock
               (409 si no alcanza). El vendedor se toma de la sesión. No se genera comprobante.
             </div>
+
+            {errorForm && (
+              <div ref={alertaFormRef} className="banner banner-error" role="alert">
+                {errorForm}
+              </div>
+            )}
+            {!hayCajaAbierta && (
+              <div className="aviso" role="alert">
+                No hay caja abierta: abra una sesión en el módulo Caja antes de confirmar.
+              </div>
+            )}
 
             <div className="modal-footer">
               <button type="button" className="btn btn-secondary" onClick={cerrarModal}>
@@ -693,7 +743,7 @@ function VentasPage() {
             <>
               <div className="total-filtro">
                 <span>Total:</span>
-                <strong>${formatoNumero(seleccionada.total)}</strong>
+                <strong>{formatearMonto(seleccionada.total)}</strong>
                 <span>{etiquetaEstado(seleccionada.estado)}</span>
               </div>
 
@@ -731,8 +781,8 @@ function VentasPage() {
                       <tr key={detalle.id_detalle_venta}>
                         <td>{productoDe(detalle.id_producto_fk)?.nombre ?? '—'}</td>
                         <td className="mono">{formatoCantidad(detalle.cantidad)}</td>
-                        <td className="mono">${formatoNumero(detalle.precioHistorico)}</td>
-                        <td className="mono">${formatoNumero(detalle.subtotal)}</td>
+                        <td className="mono">{formatearMonto(detalle.precioHistorico)}</td>
+                        <td className="mono">{formatearMonto(detalle.subtotal)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -755,7 +805,7 @@ function VentasPage() {
                     {(seleccionada.pagos ?? []).map((pago, index) => (
                       <tr key={index}>
                         <td>{etiquetaMedio(pago.medioPago)}</td>
-                        <td className="mono">${formatoNumero(pago.monto)}</td>
+                        <td className="mono">{formatearMonto(pago.monto)}</td>
                       </tr>
                     ))}
                     {(!seleccionada.pagos || seleccionada.pagos.length === 0) && (
@@ -791,7 +841,7 @@ function VentasPage() {
       {modal === 'anulacion' && seleccionada && (
         <Modal
           title="Anular venta"
-          subtitle={`Total: $${formatoNumero(seleccionada.total)}`}
+          subtitle={`Total: ${formatearMonto(seleccionada.total)}`}
           onClose={cerrarModal}
         >
           <form className="form" onSubmit={anular} noValidate>

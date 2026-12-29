@@ -14,8 +14,8 @@ import {
   etiquetaEstado,
   formatearFechaHora,
   formatearFechaHoraISO,
-  formatearMonto,
 } from '../utils/caja'
+import { formatearMonto } from '../utils/format'
 
 const TAMANIO_PAGINA = 10
 const TAMANO_LISTA_USUARIOS = 1000

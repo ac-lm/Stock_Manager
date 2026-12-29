@@ -9,8 +9,8 @@ import {
   claseEstado,
   diferenciaConSigno,
   formatearFechaHora,
-  formatearMonto,
 } from '../utils/caja'
+import { formatearMonto } from '../utils/format'
 
 const TAMANIO_PAGINA = 10
 const LARGO_MAXIMO_OBSERVACION = 150

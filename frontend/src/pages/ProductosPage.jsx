@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Modal from '../components/Modal'
 import { insumosService, productosService } from '../services/catalogoService'
-import { formatoNumero } from '../utils/format'
+import { formatoNumero, formatearMonto } from '../utils/format'
 
 const FORM_VACIO = {
   nombre: '',
@@ -296,7 +296,7 @@ function ProductosPage() {
                 <tr key={producto.id_producto}>
                   <td data-label="Nombre">{producto.nombre}</td>
                   <td data-label="Categoría">{producto.categoria}</td>
-                  <td data-label="Precio">{formatoNumero(producto.precio)}</td>
+                  <td data-label="Precio">{formatearMonto(producto.precio)}</td>
                   <td data-label="Stock actual">{formatoNumero(producto.stockActual, 3)}</td>
                   <td className="table-actions" data-label="Acciones">
                     <button

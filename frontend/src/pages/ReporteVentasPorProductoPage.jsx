@@ -12,7 +12,7 @@ import {
 import { productosService } from '../services/catalogoService'
 import { reportesService } from '../services/reportesService'
 import { useEsPantallaChica } from '../hooks/useEsPantallaChica'
-import { formatoNumero, recortarTexto } from '../utils/format'
+import { formatearMonto, formatoNumero, recortarTexto } from '../utils/format'
 
 // Las ventas se guardan con fecha de calendario; la zona define qué día es "hoy" en el taller.
 const ZONA_TALLER = 'America/Argentina/Buenos_Aires'
@@ -267,7 +267,7 @@ function ReporteVentasPorProductoPage() {
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis
                     type="number"
-                    tickFormatter={(valor) => formatoNumero(valor, 0)}
+                    tickFormatter={(valor) => formatearMonto(valor, 0)}
                     tick={{ fontSize: 11 }}
                   />
                   <YAxis
@@ -277,7 +277,7 @@ function ReporteVentasPorProductoPage() {
                     tick={{ fontSize: esPantallaChica ? 10 : 11 }}
                     tickFormatter={(valor) => recortarTexto(valor, esPantallaChica ? 14 : 28)}
                   />
-                  <Tooltip formatter={(valor) => `$ ${formatoNumero(valor)}`} />
+                  <Tooltip formatter={(valor) => formatearMonto(valor)} />
                   <Legend />
                   <Bar dataKey="totalVendido" name="Total vendido" fill="#2563eb" />
                 </BarChart>
@@ -304,7 +304,7 @@ function ReporteVentasPorProductoPage() {
                       <td>{fila.producto}</td>
                       <td>{fila.categoria}</td>
                       <td className="reporte-numero">{formatoNumero(fila.cantidadVendida, 3)}</td>
-                      <td className="reporte-numero">$ {formatoNumero(fila.totalVendido)}</td>
+                      <td className="reporte-numero">{formatearMonto(fila.totalVendido)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -316,7 +316,7 @@ function ReporteVentasPorProductoPage() {
                     <th className="reporte-numero">
                       {formatoNumero(reporte.totales.cantidadVendida, 3)}
                     </th>
-                    <th className="reporte-numero">$ {formatoNumero(reporte.totales.totalVendido)}</th>
+                    <th className="reporte-numero">{formatearMonto(reporte.totales.totalVendido)}</th>
                   </tr>
                 </tfoot>
               </table>

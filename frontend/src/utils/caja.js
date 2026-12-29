@@ -1,4 +1,4 @@
-import { formatoNumero } from './format'
+import { formatearMonto } from './format'
 
 export const ESTADOS_CAJA = [
   { value: 'ABIERTA', label: 'Abierta' },
@@ -51,8 +51,6 @@ export const formatearFechaHoraISO = (valor) => {
   const [fecha, hora] = valor.split('T')
   return `${formatearFecha(fecha)} ${hora ? formatearHora(hora) : ''}`.trim()
 }
-
-export const formatearMonto = (valor) => `$${formatoNumero(valor)}`
 
 export const diferenciaConSigno = (valor) => {
   const numero = Number(valor ?? 0)

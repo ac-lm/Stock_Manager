@@ -11,7 +11,7 @@ import {
 } from 'recharts'
 import { reportesService } from '../services/reportesService'
 import { usuariosService } from '../services/usuariosService'
-import { formatoNumero } from '../utils/format'
+import { formatearMonto, formatoNumero } from '../utils/format'
 
 // Las ventas se guardan con fecha de calendario; la zona define qué día es "hoy" en el taller.
 const ZONA_TALLER = 'America/Argentina/Buenos_Aires'
@@ -237,11 +237,11 @@ function ReporteVentasPorVendedorPage() {
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="vendedor" tick={{ fontSize: 11 }} minTickGap={24} />
                   <YAxis
-                    tickFormatter={(valor) => formatoNumero(valor, 0)}
+                    tickFormatter={(valor) => formatearMonto(valor, 0)}
                     tick={{ fontSize: 11 }}
-                    width={70}
+                    width={78}
                   />
-                  <Tooltip formatter={(valor) => `$ ${formatoNumero(valor)}`} />
+                  <Tooltip formatter={(valor) => formatearMonto(valor)} />
                   <Legend />
                   <Bar dataKey="totalVendido" name="Total vendido" fill="#2563eb" />
                 </BarChart>
@@ -267,8 +267,8 @@ function ReporteVentasPorVendedorPage() {
                     <tr key={fila.id_usuario}>
                       <td>{fila.vendedor}</td>
                       <td className="reporte-numero">{formatoNumero(fila.cantidadVentas, 0)}</td>
-                      <td className="reporte-numero">$ {formatoNumero(fila.totalVendido)}</td>
-                      <td className="reporte-numero">$ {formatoNumero(fila.ticketPromedio)}</td>
+                      <td className="reporte-numero">{formatearMonto(fila.totalVendido)}</td>
+                      <td className="reporte-numero">{formatearMonto(fila.ticketPromedio)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -281,8 +281,8 @@ function ReporteVentasPorVendedorPage() {
                     <th className="reporte-numero">
                       {formatoNumero(reporte.totales.cantidadVentas, 0)}
                     </th>
-                    <th className="reporte-numero">$ {formatoNumero(reporte.totales.totalVendido)}</th>
-                    <th className="reporte-numero">$ {formatoNumero(reporte.totales.ticketPromedio)}</th>
+                    <th className="reporte-numero">{formatearMonto(reporte.totales.totalVendido)}</th>
+                    <th className="reporte-numero">{formatearMonto(reporte.totales.ticketPromedio)}</th>
                   </tr>
                 </tfoot>
               </table>

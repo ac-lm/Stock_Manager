@@ -10,8 +10,8 @@ import {
   claseEstado,
   etiquetaEstado,
   formatearFechaHora,
-  formatearMonto,
 } from '../utils/caja'
+import { formatearMonto } from '../utils/format'
 
 const LARGO_MAXIMO_OBSERVACIONES = 150
 

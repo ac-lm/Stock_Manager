@@ -10,7 +10,7 @@ import {
   YAxis,
 } from 'recharts'
 import { reportesService } from '../services/reportesService'
-import { formatoNumero } from '../utils/format'
+import { formatearMonto } from '../utils/format'
 
 const ZONA_TALLER = 'America/Argentina/Buenos_Aires'
 const FORMATOS_EXPORTACION = [
@@ -249,10 +249,11 @@ function ReporteCostosPorTipoPage() {
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="etiqueta" tick={{ fontSize: 11 }} minTickGap={24} />
                   <YAxis
-                    tickFormatter={(valor) => formatoNumero(valor, 0)}
+                    tickFormatter={(valor) => formatearMonto(valor, 0)}
                     tick={{ fontSize: 11 }}
+                    width={78}
                   />
-                  <Tooltip formatter={(valor) => formatoNumero(valor, 2)} />
+                  <Tooltip formatter={(valor) => formatearMonto(valor)} />
                   <Legend />
                   {tipos.map((tipo, indice) => (
                     <Line
@@ -294,10 +295,10 @@ function ReporteCostosPorTipoPage() {
                       <td>{fila.etiqueta}</td>
                       {tipos.map((tipo) => (
                         <td key={tipo.id} className="reporte-numero">
-                          {formatoNumero(fila.valoresPorTipo?.[String(tipo.id)] ?? 0, 2)}
+                          {formatearMonto(fila.valoresPorTipo?.[String(tipo.id)] ?? 0)}
                         </td>
                       ))}
-                      <td className="reporte-numero">{formatoNumero(fila.total, 2)}</td>
+                      <td className="reporte-numero">{formatearMonto(fila.total)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -306,11 +307,11 @@ function ReporteCostosPorTipoPage() {
                     <th>Totales</th>
                     {tipos.map((tipo) => (
                       <th key={tipo.id} className="reporte-numero">
-                        {formatoNumero(tipo.total, 2)}
+                        {formatearMonto(tipo.total)}
                       </th>
                     ))}
                     <th className="reporte-numero">
-                      {formatoNumero(reporte.totales.totalGeneral, 2)}
+                      {formatearMonto(reporte.totales.totalGeneral)}
                     </th>
                   </tr>
                 </tfoot>

@@ -1,8 +1,8 @@
 import {
   claseDiferencia,
   diferenciaConSigno,
-  formatearMonto,
 } from '../../utils/caja'
+import { formatearMonto } from '../../utils/format'
 
 function TarjetaTotal({ titulo, esperado, declarado, diferencia }) {
   return (

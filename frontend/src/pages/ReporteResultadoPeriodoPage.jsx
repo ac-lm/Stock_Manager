@@ -12,7 +12,7 @@ import {
   YAxis,
 } from 'recharts'
 import { reportesService } from '../services/reportesService'
-import { formatoNumero } from '../utils/format'
+import { formatearMonto } from '../utils/format'
 
 const ZONA_TALLER = 'America/Argentina/Buenos_Aires'
 const FORMATOS_EXPORTACION = [
@@ -216,10 +216,11 @@ function ReporteResultadoPeriodoPage() {
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="etiqueta" tick={{ fontSize: 11 }} minTickGap={16} />
                   <YAxis
-                    tickFormatter={(valor) => formatoNumero(valor, 0)}
+                    tickFormatter={(valor) => formatearMonto(valor, 0)}
                     tick={{ fontSize: 11 }}
+                    width={78}
                   />
-                  <Tooltip formatter={(valor) => formatoNumero(valor, 2)} />
+                  <Tooltip formatter={(valor) => formatearMonto(valor)} />
                   <ReferenceLine y={0} stroke="#94a3b8" />
                   <Legend />
                   <Bar dataKey="vendido" name="Total vendido" fill="#2563eb" />
@@ -254,14 +255,14 @@ function ReporteResultadoPeriodoPage() {
                   {reporte.filas.map((fila) => (
                     <tr key={fila.periodo}>
                       <td>{fila.etiqueta}</td>
-                      <td className="reporte-numero">{formatoNumero(fila.totalVendido, 2)}</td>
-                      <td className="reporte-numero">{formatoNumero(fila.totalCostos, 2)}</td>
+                      <td className="reporte-numero">{formatearMonto(fila.totalVendido)}</td>
+                      <td className="reporte-numero">{formatearMonto(fila.totalCostos)}</td>
                       <td
                         className={`reporte-numero ${
                           Number(fila.resultado) < 0 ? 'monto-negativo' : ''
                         }`}
                       >
-                        {formatoNumero(fila.resultado, 2)}
+                        {formatearMonto(fila.resultado)}
                       </td>
                     </tr>
                   ))}
@@ -269,14 +270,14 @@ function ReporteResultadoPeriodoPage() {
                 <tfoot>
                   <tr>
                     <th>Totales</th>
-                    <th className="reporte-numero">{formatoNumero(totales.totalVendido, 2)}</th>
-                    <th className="reporte-numero">{formatoNumero(totales.totalCostos, 2)}</th>
+                    <th className="reporte-numero">{formatearMonto(totales.totalVendido)}</th>
+                    <th className="reporte-numero">{formatearMonto(totales.totalCostos)}</th>
                     <th
                       className={`reporte-numero ${
                         Number(totales.resultado) < 0 ? 'monto-negativo' : ''
                       }`}
                     >
-                      {formatoNumero(totales.resultado, 2)}
+                      {formatearMonto(totales.resultado)}
                     </th>
                   </tr>
                 </tfoot>
