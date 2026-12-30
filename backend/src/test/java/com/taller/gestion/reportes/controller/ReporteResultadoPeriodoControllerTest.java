@@ -61,8 +61,7 @@ class ReporteResultadoPeriodoControllerTest {
                 new TotalesResultadoPeriodoDTO(
                         new BigDecimal("750.00"), new BigDecimal("200.00"),
                         new BigDecimal("550.00"), 2),
-                ReporteResultadoPeriodoService.ACLARACION,
-                ReporteCostosPorTipoService.AVISO_INSUMOS);
+                ReporteResultadoPeriodoService.ACLARACION);
     }
 
     @Test
@@ -102,8 +101,7 @@ class ReporteResultadoPeriodoControllerTest {
                 .andExpect(jsonPath("$.totales.resultado").value(550.00))
                 .andExpect(jsonPath("$.aclaracion").value(
                         ReporteResultadoPeriodoService.ACLARACION))
-                .andExpect(jsonPath("$.avisoInsumos").value(
-                        ReporteCostosPorTipoService.AVISO_INSUMOS));
+                .andExpect(jsonPath("$.avisoInsumos").doesNotExist());
 
         verify(service).resultadoPeriodo(YearMonth.of(2026, 10), YearMonth.of(2026, 11));
     }

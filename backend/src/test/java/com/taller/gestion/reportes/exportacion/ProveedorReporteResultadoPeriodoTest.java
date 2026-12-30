@@ -39,8 +39,7 @@ class ProveedorReporteResultadoPeriodoTest {
                 "2026-10", "2026-11", List.of(),
                 new com.taller.gestion.reportes.dto.TotalesResultadoPeriodoDTO(
                         BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, 2),
-                ReporteResultadoPeriodoService.ACLARACION,
-                ReporteCostosPorTipoService.AVISO_INSUMOS);
+                ReporteResultadoPeriodoService.ACLARACION);
     }
 
     @Test
@@ -69,13 +68,13 @@ class ProveedorReporteResultadoPeriodoTest {
     }
 
     @Test
-    @DisplayName("El encabezado lleva los dos avisos y explica de dónde sale cada columna")
-    void descripcionFiltrosIncluyeAvisos() {
+    @DisplayName("El encabezado explica de dónde sale cada columna sin el aviso obsoleto")
+    void descripcionFiltrosNoIncluyeAvisoObsoleto() {
         assertThat(respuesta().descripcionFiltros())
                 .contains("fecha de venta, solo confirmadas")
                 .contains("periodo_anio/periodo_mes, anulados excluidos")
                 .contains("no un balance contable")
-                .contains("CST-06");
+                .doesNotContain("CST-06");
     }
 
     @Test

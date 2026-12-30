@@ -179,7 +179,6 @@ function ReporteResultadoPeriodoPage() {
       </form>
 
       {reporte?.aclaracion && <div className="aviso">{reporte.aclaracion}</div>}
-      {reporte?.avisoInsumos && <div className="aviso">{reporte.avisoInsumos}</div>}
       <p className="aviso">
         El rango es obligatorio y no puede superar los 36 meses. Las ventas se agrupan por fecha
         de venta (solo confirmadas) y los costos por mes y año del período, sin importar la fecha

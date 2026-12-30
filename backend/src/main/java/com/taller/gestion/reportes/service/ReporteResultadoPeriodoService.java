@@ -72,7 +72,7 @@ public class ReporteResultadoPeriodoService {
                 List.copyOf(filas),
                 new TotalesResultadoPeriodoDTO(
                         totalVendido, totalCostos, restar(totalVendido, totalCostos), filas.size()),
-                ACLARACION, costos.avisoInsumos());
+                ACLARACION);
     }
 
     private void validarRango(YearMonth desde, YearMonth hasta) {

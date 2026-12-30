@@ -38,10 +38,7 @@ public record ReporteCostosPorTipoDTO(
         List<CostoPorTipoFilaDTO> filas,
 
         @Schema(description = "Totales generales del rango")
-        TotalesCostosPorTipoDTO totales,
-
-        @Schema(description = "Aviso sobre la evolución de insumos mientras CST-06 no esté listo")
-        String avisoInsumos
+        TotalesCostosPorTipoDTO totales
 ) implements ReporteExportable {
 
     @Override
@@ -60,8 +57,7 @@ public record ReporteCostosPorTipoDTO(
                 + "; Tipo de costo: " + (idTipoCosto == null ? "Todos" : "#" + idTipoCosto)
                 + "; Costos anulados: excluidos"
                 + "; Agrupado por periodo_anio/periodo_mes (fecha_pago no interviene)"
-                + "; Costos: " + totales.registros()
-                + "; " + avisoInsumos;
+                + "; Costos: " + totales.registros();
     }
 
     @Override

@@ -38,8 +38,7 @@ class ProveedorReporteCostosPorTipoTest {
                 "2026-10", "2026-11", null,
                 List.of(), List.of(), List.of(),
                 new com.taller.gestion.reportes.dto.TotalesCostosPorTipoDTO(
-                        BigDecimal.ZERO, 2, 0, 0),
-                ReporteCostosPorTipoService.AVISO_INSUMOS);
+                        BigDecimal.ZERO, 2, 0, 0));
     }
 
     @Test

@@ -17,8 +17,8 @@ public interface ReporteCostosPorTipoApi {
 
     @Operation(summary = "Costos por tipo y su evolución",
             description = "Totales por tipo y mes sobre periodo_anio/periodo_mes, excluyendo "
-                    + "anulados. Los meses sin costos se completan en 0. fecha_pago no interviene. "
-                    + "La serie de insumos espera a CST-06.")
+                    + "anulados. Los meses sin costos se completan en 0. fecha_pago no interviene; "
+                    + "incluye los costos automáticos de insumos generados por ingresos de mercadería.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Reporte de costos"),
             @ApiResponse(responseCode = "400", description = "Rango o filtro inválido",

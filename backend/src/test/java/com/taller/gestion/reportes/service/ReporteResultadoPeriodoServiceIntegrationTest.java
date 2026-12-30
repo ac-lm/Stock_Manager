@@ -77,6 +77,26 @@ class ReporteResultadoPeriodoServiceIntegrationTest {
                 mes, anio, 5L, anulado);
     }
 
+    private void guardarCostoAutomatico(long idCosto, long idIngreso, String monto, int mes, int anio) {
+        jdbcTemplate.update(
+                "INSERT INTO Proveedor (id_proveedor, nombre, CUIT, telefono, tipo_producto) "
+                        + "VALUES (?, ?, ?, ?, ?)",
+                idIngreso, "Proveedor resultado " + idIngreso, "30-00000704-1", "1111", "Insumos");
+        jdbcTemplate.update(
+                "INSERT INTO Ingreso_Mercaderia (id_ingreso, id_proveedor, fecha_recepcion, "
+                        + "clave_idempotencia, id_usuario, anulado) VALUES (?, ?, ?, ?, ?, false)",
+                idIngreso, idIngreso, Date.valueOf(LocalDate.of(2026, mes, 10)),
+                "resultado-ingreso-" + idIngreso, 5L);
+        Long idTipoInsumos = jdbcTemplate.queryForObject(
+                "SELECT id_tipo_costo FROM tipo_costo WHERE nombre = 'Insumos'", Long.class);
+        jdbcTemplate.update(
+                "INSERT INTO Costo (id_costo, id_tipo_costo, descripcion, monto, fecha_pago, "
+                        + "periodo_mes, periodo_anio, id_usuario, anulado, id_ingreso_mercaderia) "
+                        + "VALUES (?, ?, ?, ?, NULL, ?, ?, ?, false, ?)",
+                idCosto, idTipoInsumos, "Ingreso de mercadería #" + idIngreso,
+                new BigDecimal(monto), mes, anio, 5L, idIngreso);
+    }
+
     private void guardarVenta(LocalDate fecha, String estado, String total) {
         jdbcTemplate.update(
                 "INSERT INTO Venta (id_cliente, id_vendedor, fecha, hora, total, estado) "
@@ -106,6 +126,7 @@ class ReporteResultadoPeriodoServiceIntegrationTest {
         // Costo de octubre pagado en diciembre: cuenta en octubre, no en diciembre.
         guardarCosto(701L, 701L, "200.00", 10, 2026, LocalDate.of(2026, 12, 15), false);
         guardarCosto(702L, 701L, "50.00", 11, 2026, LocalDate.of(2026, 11, 1), false);
+        guardarCostoAutomatico(704L, 804L, "35.00", 10, 2026);
         // Un anulado de noviembre y un costo de diciembre sin ventas ese mes.
         guardarCosto(703L, 701L, "999.00", 11, 2026, LocalDate.of(2026, 11, 2), true);
 
@@ -119,8 +140,8 @@ class ReporteResultadoPeriodoServiceIntegrationTest {
 
         ResultadoPeriodoFilaDTO octubre = fila(reporte, "2026-10");
         assertThat(octubre.totalVendido()).isEqualByComparingTo("750.00");
-        assertThat(octubre.totalCostos()).isEqualByComparingTo("200.00");
-        assertThat(octubre.resultado()).isEqualByComparingTo("550.00");
+        assertThat(octubre.totalCostos()).isEqualByComparingTo("235.00");
+        assertThat(octubre.resultado()).isEqualByComparingTo("515.00");
 
         ResultadoPeriodoFilaDTO noviembre = fila(reporte, "2026-11");
         assertThat(noviembre.totalVendido()).isEqualByComparingTo("100.00");
@@ -133,11 +154,10 @@ class ReporteResultadoPeriodoServiceIntegrationTest {
         assertThat(diciembre.resultado()).isEqualByComparingTo("40.00");
 
         assertThat(reporte.totales().totalVendido()).isEqualByComparingTo("890.00");
-        assertThat(reporte.totales().totalCostos()).isEqualByComparingTo("250.00");
-        assertThat(reporte.totales().resultado()).isEqualByComparingTo("640.00");
+        assertThat(reporte.totales().totalCostos()).isEqualByComparingTo("285.00");
+        assertThat(reporte.totales().resultado()).isEqualByComparingTo("605.00");
         assertThat(reporte.totales().meses()).isEqualTo(3);
         assertThat(reporte.aclaracion()).contains("no un balance contable");
-        assertThat(reporte.avisoInsumos()).contains("CST-06");
     }
 
     @Test

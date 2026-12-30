@@ -34,9 +34,6 @@ public class ReporteCostosPorTipoService {
     public static final int MAX_MESES = 36;
     public static final int ANIO_MINIMO = 2000;
     public static final int ANIO_MAXIMO = 2100;
-    public static final String AVISO_INSUMOS =
-            "La evolución de insumos se mostrará cuando se implemente el costo por ingreso "
-                    + "de mercadería (CST-06)";
 
     private static final Locale LOCALE = Locale.forLanguageTag("es-AR");
     private static final BigDecimal CERO = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
@@ -116,8 +113,7 @@ public class ReporteCostosPorTipoService {
                 desde.atDay(1), hasta.atEndOfMonth(), desde.toString(), hasta.toString(),
                 idTipoCosto, opciones, tipos, List.copyOf(filas),
                 new TotalesCostosPorTipoDTO(
-                        totalGeneral, filas.size(), tipos.size(), registros),
-                AVISO_INSUMOS);
+                        totalGeneral, filas.size(), tipos.size(), registros));
     }
 
     private void validarRango(YearMonth desde, YearMonth hasta) {

@@ -68,6 +68,30 @@ class ReporteCostosPorTipoServiceIntegrationTest {
                 mes, anio, 601L, anulado);
     }
 
+    private void guardarIngreso(long idIngreso) {
+        jdbcTemplate.update(
+                "INSERT INTO Proveedor (id_proveedor, nombre, CUIT, telefono, tipo_producto) "
+                        + "VALUES (?, ?, ?, ?, ?)",
+                idIngreso, "Proveedor REP " + idIngreso, "30-00000801-1", "1111", "Insumos");
+        jdbcTemplate.update(
+                "INSERT INTO Ingreso_Mercaderia (id_ingreso, id_proveedor, fecha_recepcion, "
+                        + "clave_idempotencia, id_usuario, anulado) VALUES (?, ?, ?, ?, ?, false)",
+                idIngreso, idIngreso, java.sql.Date.valueOf(LocalDate.of(2026, 10, 10)),
+                "rep-ingreso-" + idIngreso, 601L);
+    }
+
+    private void guardarCostoAutomatico(long idCosto, long idIngreso, String monto, int mes, int anio) {
+        long idTipoInsumos = jdbcTemplate.queryForObject(
+                "SELECT id_tipo_costo FROM tipo_costo WHERE nombre = 'Insumos'", Long.class);
+        guardarIngreso(idIngreso);
+        jdbcTemplate.update(
+                "INSERT INTO Costo (id_costo, id_tipo_costo, descripcion, monto, fecha_pago, "
+                        + "periodo_mes, periodo_anio, id_usuario, anulado, id_ingreso_mercaderia) "
+                        + "VALUES (?, ?, ?, ?, NULL, ?, ?, ?, false, ?)",
+                idCosto, idTipoInsumos, "Ingreso de mercadería #" + idIngreso,
+                new BigDecimal(monto), mes, anio, 601L, idIngreso);
+    }
+
     private ReporteCostosPorTipoDTO reporte(YearMonth desde, YearMonth hasta, Long idTipo) {
         return service.costosPorTipo(desde, hasta, idTipo);
     }
@@ -103,6 +127,7 @@ class ReporteCostosPorTipoServiceIntegrationTest {
         guardarCosto(602L, 601L, "200.00", 11, 2026, LocalDate.of(2026, 11, 20), false);
         guardarCosto(603L, 602L, "50.00", 11, 2026, LocalDate.of(2026, 11, 2), false);
         guardarCosto(604L, 602L, "999.00", 12, 2026, LocalDate.of(2026, 12, 2), true);
+        guardarCostoAutomatico(605L, 801L, "35.00", 10, 2026);
 
         ReporteCostosPorTipoDTO reporte = reporte(
                 YearMonth.of(2026, 10), YearMonth.of(2026, 12), null);
@@ -115,7 +140,8 @@ class ReporteCostosPorTipoServiceIntegrationTest {
         CostoPorTipoFilaDTO octubre = fila(reporte, "2026-10");
         assertThat(valor(octubre, 601L)).isEqualByComparingTo("100.00");
         assertThat(valor(octubre, 602L)).isEqualByComparingTo("0.00");
-        assertThat(octubre.total()).isEqualByComparingTo("100.00");
+        assertThat(valor(octubre, 1L)).isEqualByComparingTo("35.00");
+        assertThat(octubre.total()).isEqualByComparingTo("135.00");
 
         CostoPorTipoFilaDTO noviembre = fila(reporte, "2026-11");
         assertThat(valor(noviembre, 601L)).isEqualByComparingTo("200.00");
@@ -127,11 +153,10 @@ class ReporteCostosPorTipoServiceIntegrationTest {
 
         assertThat(totalTipo(reporte, 601L)).isEqualByComparingTo("300.00");
         assertThat(totalTipo(reporte, 602L)).isEqualByComparingTo("50.00");
-        assertThat(totalTipo(reporte, 1L)).isEqualByComparingTo("0.00");
-        assertThat(reporte.totales().totalGeneral()).isEqualByComparingTo("350.00");
-        assertThat(reporte.totales().registros()).isEqualTo(3);
+        assertThat(totalTipo(reporte, 1L)).isEqualByComparingTo("35.00");
+        assertThat(reporte.totales().totalGeneral()).isEqualByComparingTo("385.00");
+        assertThat(reporte.totales().registros()).isEqualTo(4);
         assertThat(reporte.totales().meses()).isEqualTo(3);
-        assertThat(reporte.avisoInsumos()).contains("CST-06");
     }
 
     @Test

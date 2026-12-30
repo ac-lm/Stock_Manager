@@ -217,8 +217,6 @@ function ReporteCostosPorTipoPage() {
         pagado en noviembre cuenta en octubre. Los anulados quedan excluidos. El rango es
         obligatorio y no puede superar los 36 meses.
       </p>
-      {reporte?.avisoInsumos && <p className="aviso">{reporte.avisoInsumos}</p>}
-
       {reporte && !error && (
         <>
           <div className="reporte-exportacion">

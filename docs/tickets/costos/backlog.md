@@ -109,4 +109,4 @@ Prueba manual en una base limpia:
 
 - Costo de productos elaborados y producción (ver `CST-06` para lo ya implementado de insumos).
 - Liquidación de sueldos por persona: se registra un total por período con observación.
-- Reportes y evolución del costo de insumos (corresponden al módulo `reportes`).
+- La evolución histórica del costo automático de insumos ya se incluye en REP-10 y REP-11; la evolución del costo de productos elaborados y producción sigue fuera de alcance.

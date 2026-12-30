@@ -64,8 +64,7 @@ class ReporteCostosPorTipoControllerTest {
                 LocalDate.of(2026, 10, 1), LocalDate.of(2026, 11, 30),
                 "2026-10", "2026-11", null,
                 List.of(opcion), List.of(tipo), List.of(fila),
-                new TotalesCostosPorTipoDTO(new BigDecimal("150.00"), 2, 1, 1),
-                ReporteCostosPorTipoService.AVISO_INSUMOS);
+                new TotalesCostosPorTipoDTO(new BigDecimal("150.00"), 2, 1, 1));
     }
 
     @Test
@@ -99,6 +98,7 @@ class ReporteCostosPorTipoControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.desdePeriodo").value("2026-10"))
                 .andExpect(jsonPath("$.hastaPeriodo").value("2026-11"))
+                .andExpect(jsonPath("$.avisoInsumos").doesNotExist())
                 .andExpect(jsonPath("$.filas[0].periodo").value("2026-10"))
                 .andExpect(jsonPath("$.filas[0].valoresPorTipo['3']").value(150.00))
                 .andExpect(jsonPath("$.totales.meses").value(2));

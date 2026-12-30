@@ -29,10 +29,7 @@ public record ReporteResultadoPeriodoDTO(
         TotalesResultadoPeriodoDTO totales,
 
         @Schema(description = "Aclaración de que es un resultado simple, no un balance contable")
-        String aclaracion,
-
-        @Schema(description = "Aviso sobre la evolución de insumos mientras CST-06 no esté listo")
-        String avisoInsumos
+        String aclaracion
 ) implements ReporteExportable {
 
     private static final List<ColumnaExportable> COLUMNAS = List.of(
@@ -56,8 +53,7 @@ public record ReporteResultadoPeriodoDTO(
         return "Períodos: " + desdePeriodo + " a " + hastaPeriodo
                 + "; Ventas: fecha de venta, solo confirmadas"
                 + "; Costos: periodo_anio/periodo_mes, anulados excluidos"
-                + "; " + aclaracion
-                + "; " + avisoInsumos;
+                + "; " + aclaracion;
     }
 
     @Override
