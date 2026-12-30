@@ -516,7 +516,7 @@ function IngresosMercaderiaPage() {
         </div>
         {cargando && <p className="loading">Cargando ingresos...</p>}
         {totalElementos > 0 && (
-          <div className="pagination">
+          <div className="paginacion">
             <button
               type="button"
               className="btn btn-secondary btn-sm"
