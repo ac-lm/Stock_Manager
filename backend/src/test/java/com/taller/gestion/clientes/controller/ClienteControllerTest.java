@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.data.domain.PageImpl;
@@ -167,5 +168,25 @@ class ClienteControllerTest {
         mockMvc.perform(get("/api/clientes/similares").param("nombre", "perez"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    @WithAnonymousUser
+    @DisplayName("Sin sesión: una ruta sin regla específica devuelve 401")
+    void listarSinSesion_devuelve401() throws Exception {
+        mockMvc.perform(get("/api/clientes"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(roles = "VENDEDOR")
+    @DisplayName("Vendedor autenticado: puede listar clientes")
+    void listarVendedor_200() throws Exception {
+        when(clienteService.buscar(any(), anyBoolean(), any()))
+                .thenReturn(new PageImpl<>(List.of(respuesta())));
+
+        mockMvc.perform(get("/api/clientes"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].nombre").value("Panadería Sol"));
     }
 }
