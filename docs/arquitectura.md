@@ -62,6 +62,18 @@ El nombre del paquete va en singular (`usuario`, `venta`), aunque la ruta de la 
 
 Los recursos dependientes se exponen anidados: `/api/catalogo/productos/{id_producto}/insumos`.
 
+## Autenticación y autorización
+
+La API usa autenticación por sesión HTTP. Solo el login (`POST /api/auth/login`), Swagger y
+`/error` son públicos; el resto requiere sesión por defecto. Las reglas más específicas de
+`SecurityConfig` limitan usuarios, costos, reportes y operaciones administrativas a
+`ADMINISTRADOR`; las anotaciones `@PreAuthorize` también se aplican mediante seguridad por método.
+Las autoridades se construyen desde `Usuario.rol` como `ROLE_ADMINISTRADOR` y `ROLE_VENDEDOR`.
+
+La cookie de sesión usa `HttpOnly` y `SameSite=Lax`. La protección CSRF permanece deshabilitada
+en la configuración actual; antes de exponer la aplicación a redes no confiables debe evaluarse
+una protección CSRF compatible con el flujo de sesión del frontend.
+
 ## Endpoints implementados
 
 ### Catálogo

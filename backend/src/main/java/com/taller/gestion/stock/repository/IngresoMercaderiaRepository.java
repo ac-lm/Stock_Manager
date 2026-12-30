@@ -1,16 +1,22 @@
 package com.taller.gestion.stock.repository;
 
 import com.taller.gestion.stock.entity.IngresoMercaderia;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
 
 public interface IngresoMercaderiaRepository extends JpaRepository<IngresoMercaderia, Long> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT i FROM IngresoMercaderia i WHERE i.id_ingreso = :id")
+    Optional<IngresoMercaderia> findByIdForUpdate(@Param("id") Long id);
 
     @EntityGraph(attributePaths = {"proveedor", "usuario", "usuarioAnulacion", "detalles", "detalles.insumo", "detalles.producto"})
     @Query("SELECT i FROM IngresoMercaderia i WHERE i.id_ingreso = :id")

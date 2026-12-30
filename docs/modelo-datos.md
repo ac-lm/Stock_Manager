@@ -354,6 +354,9 @@ ni costos (devuelve el ingreso anulado o `409` si cambió el contenido); un ingr
 corregido recibe una clave nueva. Adicionalmente, se rechaza con `409` un `(id_proveedor,
 nro_comprobante)` repetido mientras exista un ingreso activo, con clave distinta; cuando
 `nro_comprobante` es nulo, la unicidad del envío depende únicamente de `clave_idempotencia`.
+La confirmación bloquea la fila del proveedor durante la comprobación e inserción para serializar
+ingresos concurrentes del mismo proveedor. La anulación bloquea la cabecera del ingreso para que
+solo una solicitud pueda generar movimientos compensatorios y anular el costo.
 
 Al anular (`PATCH /api/stock/ingresos/{id_ingreso}/anulacion`) se revierten los movimientos
 `ENTRADA` con `SALIDA`/`DEVOLUCION` y se anula el costo generado; si la reversión dejaría stock

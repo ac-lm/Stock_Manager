@@ -30,6 +30,11 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -561,6 +566,155 @@ class IngresoMercaderiaIntegrationTest {
 
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM Ingreso_Mercaderia", Integer.class))
                 .isZero();
+    }
+
+    @Test
+    @DisplayName("Una ruta sin regla específica requiere sesión y permite al vendedor autenticado")
+    void rutaSinReglaEspecificaRequiereSesion() throws Exception {
+        mockMvc.perform(get("/api/catalogo/insumos"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/catalogo/insumos")
+                        .with(SecurityMockMvcRequestPostProcessors.user(EMAIL_VENDEDOR).roles("VENDEDOR")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Dos solicitudes concurrentes con la misma clave confirman un solo ingreso")
+    void mismaClaveConcurrenteEsIdempotente() throws Exception {
+        String clave = clave();
+        String body = objectMapper.writeValueAsString(alta("IDEMPOTENCIA-CONCURRENTE-001",
+                lineaInsumo(ID_INSUMO, "1.000", "10.00")));
+        CountDownLatch inicio = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+
+        try {
+            Future<Integer> primero = executor.submit(() -> {
+                inicio.await();
+                return confirmarConcurrente(clave, body);
+            });
+            Future<Integer> segundo = executor.submit(() -> {
+                inicio.await();
+                return confirmarConcurrente(clave, body);
+            });
+            inicio.countDown();
+
+            assertThat(List.of(primero.get(15, TimeUnit.SECONDS), segundo.get(15, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(HttpStatus.CREATED.value(), HttpStatus.OK.value());
+        } finally {
+            executor.shutdownNow();
+        }
+
+        Long idIngreso = jdbcTemplate.queryForObject(
+                "SELECT id_ingreso FROM Ingreso_Mercaderia WHERE nro_comprobante = ?",
+                Long.class, "IDEMPOTENCIA-CONCURRENTE-001");
+        assertThat(stockInsumo(ID_INSUMO)).isEqualByComparingTo("1.000");
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM Ingreso_Mercaderia WHERE clave_idempotencia = ?",
+                Integer.class, clave)).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM Movimiento_Stock WHERE id_ingreso_mercaderia = ?",
+                Integer.class, idIngreso)).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM Costo WHERE id_ingreso_mercaderia = ?",
+                Integer.class, idIngreso)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Dos ingresos concurrentes con el mismo comprobante solo confirman uno")
+    void comprobanteDuplicadoConcurrenteSoloAfectaStockUnaVez() throws Exception {
+        String body = objectMapper.writeValueAsString(alta("CONCURRENTE-001",
+                lineaInsumo(ID_INSUMO, "1.000", "10.00")));
+        CountDownLatch inicio = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+
+        try {
+            Future<Integer> primero = executor.submit(() -> {
+                inicio.await();
+                return confirmarConcurrente(clave(), body);
+            });
+            Future<Integer> segundo = executor.submit(() -> {
+                inicio.await();
+                return confirmarConcurrente(clave(), body);
+            });
+            inicio.countDown();
+
+            assertThat(List.of(primero.get(15, TimeUnit.SECONDS), segundo.get(15, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(HttpStatus.CREATED.value(), HttpStatus.CONFLICT.value());
+        } finally {
+            executor.shutdownNow();
+        }
+
+        Long idIngreso = jdbcTemplate.queryForObject(
+                "SELECT id_ingreso FROM Ingreso_Mercaderia WHERE nro_comprobante = ?",
+                Long.class, "CONCURRENTE-001");
+        assertThat(stockInsumo(ID_INSUMO)).isEqualByComparingTo("1.000");
+        assertThat(countLineas(idIngreso)).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM Movimiento_Stock WHERE id_ingreso_mercaderia = ?",
+                Integer.class, idIngreso)).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM Costo WHERE id_ingreso_mercaderia = ?",
+                Integer.class, idIngreso)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Dos anulaciones concurrentes solo generan una compensación")
+    void anularConcurrenteSoloRevierteStockUnaVez() throws Exception {
+        Long idAAnular = confirmar(alta("ANULACION-CONCURRENTE-001",
+                lineaInsumo(ID_INSUMO, "1.000", "10.00")));
+        confirmar(alta("ANULACION-CONCURRENTE-002",
+                lineaInsumo(ID_INSUMO, "1.000", "10.00")));
+        String body = objectMapper.writeValueAsString(
+                new IngresoMercaderiaAnularDTO("Prueba de anulación concurrente"));
+        CountDownLatch inicio = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+
+        try {
+            Future<Integer> primero = executor.submit(() -> {
+                inicio.await();
+                return anularConcurrente(idAAnular, body);
+            });
+            Future<Integer> segundo = executor.submit(() -> {
+                inicio.await();
+                return anularConcurrente(idAAnular, body);
+            });
+            inicio.countDown();
+
+            assertThat(List.of(primero.get(15, TimeUnit.SECONDS), segundo.get(15, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(HttpStatus.OK.value(), HttpStatus.CONFLICT.value());
+        } finally {
+            executor.shutdownNow();
+        }
+
+        assertThat(stockInsumo(ID_INSUMO)).isEqualByComparingTo("1.000");
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM Movimiento_Stock WHERE id_ingreso_mercaderia = ? "
+                        + "AND tipo = 'SALIDA' AND motivo = 'DEVOLUCION'",
+                Integer.class, idAAnular)).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT anulado FROM Ingreso_Mercaderia WHERE id_ingreso = ?",
+                Boolean.class, idAAnular)).isTrue();
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT anulado FROM Costo WHERE id_ingreso_mercaderia = ?",
+                Boolean.class, idAAnular)).isTrue();
+    }
+
+    private int confirmarConcurrente(String clave, String body) throws Exception {
+        return mockMvc.perform(post("/api/stock/ingresos")
+                        .header("Idempotency-Key", clave)
+                        .with(SecurityMockMvcRequestPostProcessors.user(EMAIL_ADMIN).roles("ADMINISTRADOR"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andReturn().getResponse().getStatus();
+    }
+
+    private int anularConcurrente(Long idIngreso, String body) throws Exception {
+        return mockMvc.perform(patch("/api/stock/ingresos/{id}/anulacion", idIngreso)
+                        .with(SecurityMockMvcRequestPostProcessors.user(EMAIL_ADMIN).roles("ADMINISTRADOR"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andReturn().getResponse().getStatus();
     }
 
     @Test

@@ -73,7 +73,7 @@ public class IngresoMercaderiaService {
     public ResultadoConfirmacion confirmar(String claveIdempotencia, IngresoMercaderiaCreateDTO dto) {
         String clave = validarClaveIdempotencia(claveIdempotencia);
         Usuario usuario = usuarioService.obtenerAutenticado();
-        Proveedor proveedor = proveedorRepository.findById(dto.idProveedor())
+        Proveedor proveedor = proveedorRepository.findByIdForUpdate(dto.idProveedor())
                 .orElseThrow(() -> new DatosInvalidosException("El proveedor no existe"));
 
         String numeroComprobante = normalizar(dto.numeroComprobante());
@@ -148,7 +148,7 @@ public class IngresoMercaderiaService {
 
     @Transactional
     public IngresoMercaderiaResponseDTO anular(Long idIngreso, IngresoMercaderiaAnularDTO dto) {
-        IngresoMercaderia ingreso = ingresoRepository.findDetalleById(idIngreso)
+        IngresoMercaderia ingreso = ingresoRepository.findByIdForUpdate(idIngreso)
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "Ingreso de mercadería no encontrado con ID: " + idIngreso));
         if (ingreso.isAnulado()) {
